@@ -21,7 +21,8 @@ def canonical_id(url: str) -> str:
     if m:
         return m.group(1)
     if "xhslink.com" in url:
-        return hashlib.sha1(url.encode()).hexdigest()[:16]
+        clean = url.split("?")[0].split("#")[0].rstrip("/")
+        return hashlib.sha1(clean.encode()).hexdigest()[:16]
     path = url.split("?")[0].rstrip("/")
     tail = path.rsplit("/", 1)[-1]
     return tail or hashlib.sha1(url.encode()).hexdigest()[:16]

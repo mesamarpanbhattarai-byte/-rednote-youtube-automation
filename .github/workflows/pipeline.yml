@@ -45,6 +45,7 @@ jobs:
         run: python -m src.main
 
       - name: Commit state (processed videos are never re-done)
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -61,4 +62,5 @@ jobs:
           name: pipeline-state-${{ github.run_id }}
           path: |
             state/processed.json
+            artifacts/
           retention-days: 30

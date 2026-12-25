@@ -38,10 +38,16 @@ def parse_script_json(text: str) -> list[ScriptSegment]:
     out = []
     for item in data:
         try:
-            out.append(ScriptSegment(start=float(item["start"]), end=float(item["end"]), english_text=str(item["english_text"]).strip()))
+            seg = ScriptSegment(start=float(item["start"]), end=float(item["end"]), english_text=str(item["english_text"]).strip())
         except Exception as exc:
             raise RewriteError(f"bad script segment: {item!r}") from exc
-    return [s for s in out if s.english_text]
+        if seg.start < 0 or seg.end <= seg.start:
+            raise RewriteError(f"invalid timestamps: {seg}")
+        if out and seg.start < out[-1].end:
+            raise RewriteError(f"overlapping/out-of-order timestamps: {seg} after {out[-1]}")
+        if seg.english_text:
+            out.append(seg)
+    return out
 
 
 def _transcript_block(segments) -> str:
@@ -73,9 +79,11 @@ def rewrite_script(segments, frames, api_key: str) -> list[ScriptSegment]:
     image_paths = [getattr(f, "path", f) for f in (frames or [])]
     attempts = [(prompt, image_paths), (prompt, [])] if image_paths else [(prompt, [])]
     last_error: Exception | None = None
+    last_raw = ""
     for p, imgs in attempts:
         try:
             raw = _generate_text(api_key, p, imgs)
+            last_raw = raw
             parsed = parse_script_json(raw)
         except Exception as exc:  # noqa: BLE001 - vision/quota/parse all fall back
             last_error = exc
@@ -83,6 +91,18 @@ def rewrite_script(segments, frames, api_key: str) -> list[ScriptSegment]:
         if parsed:
             return parsed
         last_error = RewriteError("empty script")
+    # Repair re-prompt: show the model its broken output and ask for valid JSON only.
+    repair_prompt = (
+        prompt
+        + f"\n\nYour previous reply was invalid ({last_error}). Previous reply:\n{last_raw[:2000]}\n"
+        + 'Reply with ONLY a corrected JSON array: [{"start": number, "end": number, "english_text": "..."}]'
+    )
+    try:
+        parsed = parse_script_json(_generate_text(api_key, repair_prompt, []))
+        if parsed:
+            return parsed
+    except Exception as exc:  # noqa: BLE001
+        last_error = exc
     raise RewriteError(f"script rewrite failed: {last_error}")
 
 

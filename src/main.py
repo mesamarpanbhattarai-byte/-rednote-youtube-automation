@@ -55,9 +55,55 @@ def default_deps() -> Deps:
     )
 
 
+def _save_artifacts(base_dir: Path, note_id: str, rendered, script, metadata=None, youtube_id=None) -> None:
+    """Copy finished MP4 + script/metadata JSON beside work/ so the workflow artifact
+    (and thus the manual TeraBox archive) actually has a file to download."""
+    try:
+        artifacts = base_dir.parent / "artifacts"
+        artifacts.mkdir(parents=True, exist_ok=True)
+        rendered = Path(rendered)
+        if rendered.exists():
+            shutil.copyfile(rendered, artifacts / f"{note_id}.mp4")
+        import json
+
+        payload = {
+            "note_id": note_id,
+            "youtube_id": youtube_id,
+            "title": getattr(metadata, "title", None),
+            "script": [
+                {"start": s.start, "end": s.end, "english_text": s.english_text} for s in (script or [])
+            ],
+        }
+        (artifacts / f"{note_id}.json").write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+    except Exception:
+        pass  # artifacts are convenience only; never fail the pipeline for them
+
+
+def run_queue(items, settings: Settings, state: State, workdir, deps: Deps | None = None, max_videos: int | None = None, dry_run: bool = False) -> list[Outcome]:
+    """Process the queue. Failures do NOT consume the per-run success quota, so one
+    captcha-blocked link cannot starve every later link for days."""
+    limit = settings.max_videos_per_run if max_videos is None else max_videos
+    outcomes: list[Outcome] = []
+    successes = 0
+    for item in items:
+        if successes >= limit:
+            break
+        if state.is_done(item.note_id):
+            continue
+        if item.note_id in state.data and not state.should_retry(item.note_id):
+            continue
+        outcome = process_one(item, settings, state, workdir, deps=deps, dry_run=dry_run)
+        print(f"[{item.note_id}] {outcome.status} {outcome.reason} {outcome.youtube_id or ''}".strip())
+        outcomes.append(outcome)
+        if outcome.status in ("uploaded", "rendered"):
+            successes += 1
+    return outcomes
+
+
 def process_one(item, settings: Settings, state: State, workdir, deps: Deps | None = None, dry_run: bool = False) -> Outcome:
     deps = deps or default_deps()
-    workdir = Path(workdir) / item.note_id
+    base_dir = Path(workdir)
+    workdir = base_dir / item.note_id
     workdir.mkdir(parents=True, exist_ok=True)
     stage = "download"
     try:
@@ -79,6 +125,7 @@ def process_one(item, settings: Settings, state: State, workdir, deps: Deps | No
         stage = "grade"
         rendered = deps.render(video, narration, workdir / f"{item.note_id}.mp4", deps.preset_text)
         if dry_run:
+            _save_artifacts(base_dir, item.note_id, rendered, script)
             return Outcome(status="rendered", reason="dry_run")
         stage = "metadata"
         metadata = deps.make_metadata(script, settings.gemini_api_key)
@@ -86,6 +133,7 @@ def process_one(item, settings: Settings, state: State, workdir, deps: Deps | No
         youtube_id = deps.upload(rendered, metadata, settings)
         # Persist BEFORE anything else: a crash after this cannot re-upload.
         state.record_success(item.note_id, youtube_id)
+        _save_artifacts(base_dir, item.note_id, rendered, script, metadata, youtube_id)
         try:
             deps.archive(rendered, cookie=None)
         except Exception:
@@ -115,17 +163,7 @@ def main(argv=None) -> int:
         return 2
     state = State(path=args.state)
     items = load_queue(args.queue)
-    processed = 0
-    for item in items:
-        if processed >= settings.max_videos_per_run:
-            break
-        if state.is_done(item.note_id):
-            continue
-        if item.note_id in state.data and not state.should_retry(item.note_id):
-            continue
-        outcome = process_one(item, settings, state, args.workdir, dry_run=args.dry_run)
-        print(f"[{item.note_id}] {outcome.status} {outcome.reason} {outcome.youtube_id or ''}".strip())
-        processed += 1
+    run_queue(items, settings, state, args.workdir, dry_run=args.dry_run)
     return 0
 
 

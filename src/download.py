@@ -41,6 +41,8 @@ def download_via_rednote_api(item: QueueItem, out_dir, base_url: str | None = No
         )
         with opener(req, timeout=60) as resp:
             data = json.loads(resp.read().decode("utf-8", errors="replace"))
+        if isinstance(data, dict) and data.get("noteId"):
+            item.note_id = str(data["noteId"])
         dl_url = pick_download_url(data)
         if not dl_url:
             return None

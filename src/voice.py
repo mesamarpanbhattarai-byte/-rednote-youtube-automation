@@ -25,6 +25,16 @@ def fit_plan(segments, durations: list[float]) -> list[FitDecision]:
     return out
 
 
+def timeline_gaps(script) -> list[float]:
+    """Silence before each segment: leading offset for the first, inter-segment gaps after."""
+    gaps = []
+    prev_end = 0.0
+    for seg in script:
+        gaps.append(max(0.0, float(seg.start) - prev_end))
+        prev_end = float(seg.end)
+    return gaps
+
+
 def _probe_duration(path) -> float:
     result = subprocess.run(
         ["ffprobe", "-v", "quiet", "-print_format", "json", "-show_format", str(path)],
@@ -69,8 +79,20 @@ def synthesize(script, voice_name: str, out_dir) -> Path:
         fitted.append(fitted_path)
         concat_inputs.append(fitted_path)
 
+    # Position narration on the real timeline: silence for the leading offset and gaps.
+    sequence: list[Path] = []
+    for i, (gap, fitted_path) in enumerate(zip(timeline_gaps(script), concat_inputs)):
+        if gap > 0.01:
+            silence = out_dir / f"silence-{i:03d}.wav"
+            subprocess.run(
+                ["ffmpeg", "-y", "-f", "lavfi", "-i", "anullsrc=cl=stereo:r=48000", "-t", str(gap), str(silence)],
+                capture_output=True, text=True, check=True, timeout=120,
+            )
+            sequence.append(silence)
+        sequence.append(fitted_path)
+
     list_file = out_dir / "concat.txt"
-    list_file.write_text("".join(f"file '{p.resolve()}'\n" for p in concat_inputs), encoding="utf-8")
+    list_file.write_text("".join(f"file '{p.resolve()}'\n" for p in sequence), encoding="utf-8")
     joined = out_dir / "voice-joined.wav"
     subprocess.run(
         ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(list_file), str(joined)],

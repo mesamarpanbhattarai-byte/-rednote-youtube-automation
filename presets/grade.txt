@@ -1,5 +1,8 @@
 # Colour grade preset - one ffmpeg video filter per line.
-# Allowed: eq, curves, colorbalance, hue, unsharp, scale, pad, setsar
+# Allowed: eq, curves, colorbalance, hue, unsharp, scale, pad, setsar, crop
+# First line: slight zoom-crop (outer 12% cropped, scaled back up by the render
+# step) — hides edge logos / corner watermarks / small creator overlays.
+crop=iw*0.88:ih*0.88:(iw-iw*0.88)/2:(ih-ih*0.88)/2
 eq=contrast=1.06:saturation=1.18:gamma=0.98
 hue=s=8
 unsharp=5:5:0.7

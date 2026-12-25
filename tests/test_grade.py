@@ -19,6 +19,16 @@ def test_unknown_filter_raises():
         build_filterchain("definitely_not_a_filter=1")
 
 
+def test_default_preset_zoom_crops_edges():
+    preset = Path("presets/grade.txt").read_text(encoding="utf-8")
+    chain = build_filterchain(preset)
+    assert chain.startswith("crop=")
+    assert "iw*0.88" in chain
+    cmd = build_command(Path("in.mp4"), Path("voice.mp3"), Path("out.mp4"), preset)
+    vf = cmd[cmd.index("-vf") + 1]
+    assert vf.index("crop=") < vf.index("scale=720:1280")
+
+
 def test_command_maps_only_narration_audio():
     cmd = build_command(Path("in.mp4"), Path("voice.mp3"), Path("out.mp4"), PRESET)
     s = " ".join(cmd)

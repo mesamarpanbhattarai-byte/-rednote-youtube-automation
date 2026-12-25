@@ -41,6 +41,16 @@ jobs:
           GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
           REDNOTE_COOKIE: ${{ secrets.REDNOTE_COOKIE }}
           REDNOTE_API_BASE: ${{ vars.REDNOTE_API_BASE }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          ELEVENLABS_VOICE_ID: ${{ vars.ELEVENLABS_VOICE_ID }}
+          ELEVENLABS_MODEL_ID: ${{ vars.ELEVENLABS_MODEL_ID }}
+          TTS_PITCH_FACTOR: ${{ vars.TTS_PITCH_FACTOR }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          FREE_LLM_API_KEY: ${{ secrets.FREE_LLM_API_KEY }}
+          FREE_LLM_BASE_URL: ${{ vars.FREE_LLM_BASE_URL }}
+          FREE_LLM_MODEL: ${{ vars.FREE_LLM_MODEL }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
           MAX_VIDEOS_PER_RUN: ${{ inputs.max_videos || '1' }}
         run: python -m src.main
 

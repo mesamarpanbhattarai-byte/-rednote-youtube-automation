@@ -27,6 +27,20 @@ class Deps:
     upload: Callable
     archive: Callable
     preset_text: str = "eq=contrast=1.05:saturation=1.15"
+    critique_script: Callable | None = None
+    critique_metadata: Callable | None = None
+
+
+def _critique_script_adapter(script, segments, settings):
+    from .critique import critique_and_revise_script
+
+    return critique_and_revise_script(script, segments, settings)
+
+
+def _critique_metadata_adapter(metadata, script, settings):
+    from .critique import critique_and_revise_metadata
+
+    return critique_and_revise_metadata(metadata, script, settings)
 
 
 def default_deps() -> Deps:
@@ -52,6 +66,8 @@ def default_deps() -> Deps:
         preset_text=Path("presets/grade.txt").read_text(encoding="utf-8")
         if Path("presets/grade.txt").exists()
         else "eq=contrast=1.05:saturation=1.15",
+        critique_script=_critique_script_adapter,
+        critique_metadata=_critique_metadata_adapter,
     )
 
 
@@ -120,6 +136,23 @@ def process_one(item, settings: Settings, state: State, workdir, deps: Deps | No
         if not script:
             state.record_failure(item.note_id, "rewrite_failed")
             return Outcome(status="failed", reason="rewrite_failed")
+        # Critic panel: free AIs review the script, fix flagged problems BEFORE voice is recorded.
+        if deps.critique_script is not None:
+            try:
+                revised = deps.critique_script(script, segments, settings)
+                if revised:
+                    script = revised
+            except Exception as exc:  # noqa: BLE001 - critics are advisory, never block upload
+                print(f"[{item.note_id}] script critique skipped: {exc}")
+        stage = "metadata"
+        metadata = deps.make_metadata(script, settings.gemini_api_key)
+        if deps.critique_metadata is not None:
+            try:
+                revised_meta = deps.critique_metadata(metadata, script, settings)
+                if revised_meta is not None:
+                    metadata = revised_meta
+            except Exception as exc:  # noqa: BLE001
+                print(f"[{item.note_id}] metadata critique skipped: {exc}")
         stage = "voice"
         narration = deps.synthesize(script, settings.tts_voice, workdir / "voice")
         stage = "grade"
@@ -127,10 +160,8 @@ def process_one(item, settings: Settings, state: State, workdir, deps: Deps | No
         # in this same directory) or ffmpeg refuses to overwrite its own input.
         rendered = deps.render(video, narration, workdir / f"{item.note_id}-graded.mp4", deps.preset_text)
         if dry_run:
-            _save_artifacts(base_dir, item.note_id, rendered, script)
+            _save_artifacts(base_dir, item.note_id, rendered, script, metadata)
             return Outcome(status="rendered", reason="dry_run")
-        stage = "metadata"
-        metadata = deps.make_metadata(script, settings.gemini_api_key)
         stage = "upload"
         youtube_id = deps.upload(rendered, metadata, settings)
         # Persist BEFORE anything else: a crash after this cannot re-upload.

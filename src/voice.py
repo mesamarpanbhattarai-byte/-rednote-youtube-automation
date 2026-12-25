@@ -35,6 +35,47 @@ def timeline_gaps(script) -> list[float]:
     return gaps
 
 
+def build_segment_filter(decision, target: float, pitch: float = 1.0) -> str:
+    filters = []
+    if pitch and pitch != 1.0:
+        filters.append(f"rubberband=pitch={pitch}")
+    if decision.atempo_factor != 1.0:
+        filters.append(f"atempo={decision.atempo_factor:.4f}")
+    filters.append(f"apad=whole_dur={target}")
+    filters.append(f"atrim=end={target}")
+    return ",".join(filters)
+
+
+def _has_rubberband() -> bool:
+    try:
+        r = subprocess.run(["ffmpeg", "-hide_banner", "-filters"], capture_output=True, text=True, timeout=60)
+        return "rubberband" in (r.stdout + r.stderr)
+    except Exception:
+        return False
+
+
+def _fetch_elevenlabs_mp3(text: str, api_key: str, voice_id: str, model_id: str, opener=None) -> bytes:
+    import urllib.request
+    import json as _json
+
+    body = _json.dumps(
+        {
+            "text": text,
+            "model_id": model_id,
+            "voice_settings": {"stability": 0.5, "similarity_boost": 0.75},
+        }
+    ).encode()
+    req = urllib.request.Request(
+        f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}",
+        data=body,
+        method="POST",
+        headers={"xi-api-key": api_key, "Content-Type": "application/json", "Accept": "audio/mpeg"},
+    )
+    opener = opener or urllib.request.urlopen
+    with opener(req, timeout=180) as resp:
+        return resp.read()
+
+
 def _probe_duration(path) -> float:
     result = subprocess.run(
         ["ffprobe", "-v", "quiet", "-print_format", "json", "-show_format", str(path)],
@@ -45,20 +86,39 @@ def _probe_duration(path) -> float:
 
 def synthesize(script, voice_name: str, out_dir) -> Path:
     import asyncio
-
-    import edge_tts
+    import os
 
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    async def _save(text, dest):
-        await edge_tts.Communicate(text, voice_name).save(str(dest))
+    eleven_key = os.environ.get("ELEVENLABS_API_KEY", "")
+    eleven_voice = os.environ.get("ELEVENLABS_VOICE_ID", "")
+    use_eleven = bool(eleven_key and eleven_voice)
+    if eleven_key and not eleven_voice:
+        print("ELEVENLABS_API_KEY set but ELEVENLABS_VOICE_ID missing; falling back to edge-tts")
+    pitch_env = os.environ.get("TTS_PITCH_FACTOR", "")
+    pitch = float(pitch_env) if pitch_env else (1.12 if use_eleven else 1.0)
+    if pitch != 1.0 and not _has_rubberband():
+        print(f"rubberband filter unavailable; skipping pitch shift ({pitch})")
+        pitch = 1.0
 
     raw_files = []
-    for i, seg in enumerate(script):
-        dest = out_dir / f"seg-{i:03d}.mp3"
-        asyncio.run(_save(seg.english_text, dest))
-        raw_files.append(dest)
+    if use_eleven:
+        model_id = os.environ.get("ELEVENLABS_MODEL_ID", "eleven_flash_v2_5")
+        for i, seg in enumerate(script):
+            dest = out_dir / f"seg-{i:03d}.mp3"
+            dest.write_bytes(_fetch_elevenlabs_mp3(seg.english_text, eleven_key, eleven_voice, model_id))
+            raw_files.append(dest)
+    else:
+        import edge_tts
+
+        async def _save(text, dest):
+            await edge_tts.Communicate(text, voice_name).save(str(dest))
+
+        for i, seg in enumerate(script):
+            dest = out_dir / f"seg-{i:03d}.mp3"
+            asyncio.run(_save(seg.english_text, dest))
+            raw_files.append(dest)
 
     durations = [_probe_duration(p) for p in raw_files]
     plan = fit_plan(script, durations)
@@ -67,13 +127,8 @@ def synthesize(script, voice_name: str, out_dir) -> Path:
     for i, (seg, raw, decision) in enumerate(zip(script, raw_files, plan)):
         fitted_path = out_dir / f"fit-{i:03d}.wav"
         target = max(0.1, float(seg.end) - float(seg.start))
-        filters = []
-        if decision.atempo_factor != 1.0:
-            filters.append(f"atempo={decision.atempo_factor:.4f}")
-        filters.append(f"apad=whole_dur={target}")
-        filters.append(f"atrim=end={target}")
         subprocess.run(
-            ["ffmpeg", "-y", "-i", str(raw), "-af", ",".join(filters), "-ar", "48000", str(fitted_path)],
+            ["ffmpeg", "-y", "-i", str(raw), "-af", build_segment_filter(decision, target, pitch), "-ar", "48000", str(fitted_path)],
             capture_output=True, text=True, check=True, timeout=300,
         )
         fitted.append(fitted_path)

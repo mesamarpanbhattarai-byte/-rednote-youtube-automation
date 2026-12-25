@@ -112,6 +112,44 @@ def rewrite_script(segments, frames, api_key: str) -> list[ScriptSegment]:
     raise RewriteError(f"script rewrite failed: {last_error}")
 
 
+def same_timing(a: list[ScriptSegment], b: list[ScriptSegment]) -> bool:
+    return len(a) == len(b) and all(
+        abs(x.start - y.start) < 0.01 and abs(x.end - y.end) < 0.01 for x, y in zip(a, b)
+    )
+
+
+def revise_script_with_critique(script, report: dict, api_key: str) -> list[ScriptSegment]:
+    lines = "\n".join(f'{{"start": {s.start}, "end": {s.end}, "english_text": {json.dumps(s.english_text)}}}' for s in script)
+    bad = "\n".join(f"- BAD: {b}" for b in report.get("all_bad", []))
+    fix = "\n".join(f"- FIX: {f}" for f in report.get("all_fix", []))
+    prompt = (
+        "Revise this narration script using the critics' feedback. Keep EXACTLY the same timestamps "
+        "and the same number of segments. Return ONLY a JSON array "
+        '[{"start": number, "end": number, "english_text": "..."}].\n'
+        f"CRITICS SAID:\n{bad}\n{fix}\n\nCURRENT SCRIPT:\n{lines}"
+    )
+    revised = parse_script_json(_generate_text(api_key, prompt, []))
+    if not same_timing(script, revised):
+        raise RewriteError("revised script timing/count changed; rejecting revision")
+    return revised
+
+
+def revise_metadata_with_critique(metadata, report: dict, api_key: str) -> Metadata:
+    bad = "\n".join(f"- BAD: {b}" for b in report.get("all_bad", []))
+    fix = "\n".join(f"- FIX: {f}" for f in report.get("all_fix", []))
+    prompt = (
+        "Revise this YouTube metadata using the critics' feedback. Return ONLY JSON: "
+        '{"title": "...", "description": "...", "tags": ["..."]}. Title max 100 characters.\n'
+        f"CRITICS SAID:\n{bad}\n{fix}\n\nCURRENT:\nTitle: {metadata.title}\nDescription: {metadata.description}\nTags: {metadata.tags}"
+    )
+    data = json.loads(_strip_fences(_generate_text(api_key, prompt, [])))
+    return Metadata(
+        title=(str(data.get("title", "")).strip()[:100] or metadata.title),
+        description=str(data.get("description", metadata.description)).strip(),
+        tags=[str(t) for t in data.get("tags", metadata.tags)][:15],
+    )
+
+
 def make_metadata(script, api_key: str) -> Metadata:
     text = "\n".join(s.english_text for s in script)
     prompt = (

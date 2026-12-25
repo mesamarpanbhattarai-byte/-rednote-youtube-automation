@@ -81,8 +81,28 @@ Output MP4s land in `work/<note-id>/`.
   genuinely failed videos are marked failed (not uploaded silent).
 - Videos are processed on the runner and never stored in git.
 
+## Voice: ElevenLabs (optional) + pitch
+- If `ELEVENLABS_API_KEY` **and** `ELEVENLABS_VOICE_ID` are set, narration uses the
+  ElevenLabs API (`ELEVENLABS_MODEL_ID`, default `eleven_flash_v2_5`); otherwise the
+  free edge-tts voice (`TTS_VOICE`) is used. Note ElevenLabs free tier character
+  limits apply per month.
+- Pitch: `TTS_PITCH_FACTOR` (default `1.12` on ElevenLabs, `1.0` on edge-tts) shifts
+  pitch up via ffmpeg `rubberband` without changing timing. Set `1.0` to disable.
+
+## Critic panel (before upload)
+Before recording the voice, free AI critics review the rewritten script against the
+original transcript; the metadata (title/description/tags) is reviewed too. Any critic
+key that is present joins the panel: Gemini (`GEMINI_API_KEY`, already required),
+Groq (`GROQ_API_KEY`, `GROQ_MODEL`), OpenRouter (`OPENROUTER_API_KEY`,
+`OPENROUTER_MODEL`, use a `:free` model), or a generic OpenAI-compatible endpoint
+(`FREE_LLM_API_KEY` + `FREE_LLM_BASE_URL` + `FREE_LLM_MODEL`). Each critic returns
+score/good/bad/fix. If the average score is < 80, Gemini revises the script once
+(same timestamps/count enforced) / metadata once; the full report is printed in the
+Actions log. Critics failing/down never block the upload.
+
 ## Configuration
 - Grade preset: `presets/grade.txt` (ffmpeg filters, one per line).
 - TTS voice / Whisper model: env `TTS_VOICE` (default `en-US-ChristopherNeural`),
   `WHISPER_MODEL` (default `base`).
 - Download API endpoint: `REDNOTE_API_BASE` (default the public rednote-api instance).
+- Gemini model: `GEMINI_MODEL` (default `gemini-flash-latest`).

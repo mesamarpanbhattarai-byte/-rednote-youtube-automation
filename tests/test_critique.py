@@ -1,0 +1,57 @@
+import json
+
+from src.critique import Provider, aggregate, available_providers, critique_script, parse_critique_json
+from src.rewrite import ScriptSegment, same_timing
+
+
+def test_parse_critique_json():
+    c = parse_critique_json('{"score": 72, "good": ["clear"], "bad": ["slow hook"], "fix": ["shorten intro"]}', "gemini")
+    assert c.score == 72 and c.bad == ["slow hook"] and c.provider == "gemini"
+
+
+def test_parse_critique_clamps_score():
+    c = parse_critique_json('{"score": 250, "good": [], "bad": [], "fix": []}', "groq")
+    assert c.score == 100
+
+
+def test_aggregate_should_revise_below_80():
+    a = aggregate([
+        parse_critique_json('{"score": 60, "good": [], "bad": ["x"], "fix": ["y"]}', "gemini"),
+        parse_critique_json('{"score": 80, "good": [], "bad": ["z"], "fix": ["w"]}', "groq"),
+    ])
+    assert a["avg_score"] == 70.0
+    assert a["should_revise"] is True
+    assert a["all_bad"] == ["x", "z"]
+
+
+def test_aggregate_no_revise_when_scores_high():
+    a = aggregate([parse_critique_json('{"score": 95, "good": ["g"], "bad": [], "fix": []}', "gemini")])
+    assert a["should_revise"] is False
+
+
+def test_available_providers_only_present_keys():
+    names = available_providers({"GEMINI_API_KEY": "k", "GROQ_API_KEY": ""})
+    assert names == ["gemini"]
+
+
+def test_critique_script_skips_failing_provider():
+    def ok(prompt):
+        return json.dumps({"score": 90, "good": ["g"], "bad": [], "fix": []})
+
+    def boom(prompt):
+        raise RuntimeError("quota")
+
+    report = critique_script(
+        "0-4: Hello",
+        "transcript",
+        [Provider("gemini", ok), Provider("groq", boom)],
+    )
+    assert report["providers"] == ["gemini"]
+    assert report["avg_score"] == 90.0
+
+
+def test_same_timing_requires_same_count_and_timestamps():
+    a = [ScriptSegment(0, 4, "x"), ScriptSegment(4, 8, "y")]
+    assert same_timing(a, [ScriptSegment(0, 4, "different"), ScriptSegment(4, 8, "words")])
+    assert not same_timing(a, [ScriptSegment(0, 4, "only one")])
+    assert not same_timing(a, [ScriptSegment(0, 5, "x"), ScriptSegment(4, 8, "y")])

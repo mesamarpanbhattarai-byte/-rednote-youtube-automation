@@ -1,0 +1,133 @@
+import argparse
+import shutil
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable
+
+from .config import ConfigError, Settings
+from .queue import State, load_queue
+
+
+@dataclass
+class Outcome:
+    status: str  # uploaded | rendered | failed
+    reason: str = ""
+    youtube_id: str | None = None
+
+
+@dataclass
+class Deps:
+    download: Callable
+    transcribe: Callable
+    extract_frames: Callable
+    rewrite_script: Callable
+    synthesize: Callable
+    render: Callable
+    make_metadata: Callable
+    upload: Callable
+    archive: Callable
+    preset_text: str = "eq=contrast=1.05:saturation=1.15"
+
+
+def default_deps() -> Deps:
+    from .archive import archive_to_terabox
+    from .download import download_video
+    from .frames import extract_frames
+    from .grade import render
+    from .rewrite import make_metadata, rewrite_script
+    from .transcribe import transcribe
+    from .upload import upload_video
+    from .voice import synthesize
+
+    return Deps(
+        download=lambda item, cookie, out_dir: download_video(item, cookie, out_dir),
+        transcribe=lambda video, model: transcribe(video, model),
+        extract_frames=lambda video, out_dir: extract_frames(video, out_dir),
+        rewrite_script=lambda segs, frames, key: rewrite_script(segs, frames, key),
+        synthesize=lambda script, voice, out_dir: synthesize(script, voice, out_dir),
+        render=lambda video, narration, out, preset: render(video, narration, out, preset),
+        make_metadata=lambda script, key: make_metadata(script, key),
+        upload=lambda path, md, settings: upload_video(path, md, creds=settings),
+        archive=lambda path, cookie=None: archive_to_terabox(path, cookie),
+        preset_text=Path("presets/grade.txt").read_text(encoding="utf-8")
+        if Path("presets/grade.txt").exists()
+        else "eq=contrast=1.05:saturation=1.15",
+    )
+
+
+def process_one(item, settings: Settings, state: State, workdir, deps: Deps | None = None, dry_run: bool = False) -> Outcome:
+    deps = deps or default_deps()
+    workdir = Path(workdir) / item.note_id
+    workdir.mkdir(parents=True, exist_ok=True)
+    stage = "download"
+    try:
+        video = deps.download(item, settings.rednote_cookie, workdir)
+        stage = "transcribe"
+        segments = deps.transcribe(video, settings.whisper_model)
+        if not segments or not any(s.text.strip() for s in segments):
+            state.record_failure(item.note_id, "no_speech")
+            return Outcome(status="failed", reason="no_speech")
+        stage = "frames"
+        frames = deps.extract_frames(video, workdir / "frames")
+        stage = "rewrite"
+        script = deps.rewrite_script(segments, frames, settings.gemini_api_key)
+        if not script:
+            state.record_failure(item.note_id, "rewrite_failed")
+            return Outcome(status="failed", reason="rewrite_failed")
+        stage = "voice"
+        narration = deps.synthesize(script, settings.tts_voice, workdir / "voice")
+        stage = "grade"
+        rendered = deps.render(video, narration, workdir / f"{item.note_id}.mp4", deps.preset_text)
+        if dry_run:
+            return Outcome(status="rendered", reason="dry_run")
+        stage = "metadata"
+        metadata = deps.make_metadata(script, settings.gemini_api_key)
+        stage = "upload"
+        youtube_id = deps.upload(rendered, metadata, settings)
+        # Persist BEFORE anything else: a crash after this cannot re-upload.
+        state.record_success(item.note_id, youtube_id)
+        try:
+            deps.archive(rendered, cookie=None)
+        except Exception:
+            pass  # archive is best-effort only
+        return Outcome(status="uploaded", youtube_id=youtube_id)
+    except Exception as exc:  # noqa: BLE001 - one bad video must not kill the run
+        reason = f"{stage}_failed"
+        print(f"[{item.note_id}] {reason}: {exc}")
+        state.record_failure(item.note_id, reason)
+        return Outcome(status="failed", reason=reason)
+    finally:
+        if not dry_run:
+            shutil.rmtree(workdir, ignore_errors=True)
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description="RedNote → re-narrated → YouTube pipeline")
+    parser.add_argument("--queue", default="queue.txt")
+    parser.add_argument("--state", default="state/processed.json")
+    parser.add_argument("--workdir", default="work")
+    parser.add_argument("--dry-run", action="store_true", help="render only; do not upload")
+    args = parser.parse_args(argv)
+    try:
+        settings = Settings.from_env()
+    except ConfigError as exc:
+        print(f"Configuration error: {exc}")
+        return 2
+    state = State(path=args.state)
+    items = load_queue(args.queue)
+    processed = 0
+    for item in items:
+        if processed >= settings.max_videos_per_run:
+            break
+        if state.is_done(item.note_id):
+            continue
+        if item.note_id in state.data and not state.should_retry(item.note_id):
+            continue
+        outcome = process_one(item, settings, state, args.workdir, dry_run=args.dry_run)
+        print(f"[{item.note_id}] {outcome.status} {outcome.reason} {outcome.youtube_id or ''}".strip())
+        processed += 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,9 @@
+yt-dlp
+gallery-dl
+faster-whisper
+google-generativeai
+Pillow
+edge-tts
+google-api-python-client
+google-auth
+pytest

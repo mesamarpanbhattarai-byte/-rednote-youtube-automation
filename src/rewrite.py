@@ -1,0 +1,104 @@
+import json
+import re
+from dataclasses import dataclass
+
+
+class RewriteError(Exception):
+    pass
+
+
+@dataclass
+class ScriptSegment:
+    start: float
+    end: float
+    english_text: str
+
+
+@dataclass
+class Metadata:
+    title: str
+    description: str
+    tags: list[str]
+
+
+def _strip_fences(text: str) -> str:
+    text = text.strip()
+    text = re.sub(r"^```(?:json)?\s*", "", text)
+    text = re.sub(r"\s*```$", "", text)
+    return text
+
+
+def parse_script_json(text: str) -> list[ScriptSegment]:
+    try:
+        data = json.loads(_strip_fences(text))
+    except Exception as exc:
+        raise RewriteError(f"invalid script JSON: {exc}") from exc
+    if not isinstance(data, list):
+        raise RewriteError("script JSON must be a list")
+    out = []
+    for item in data:
+        try:
+            out.append(ScriptSegment(start=float(item["start"]), end=float(item["end"]), english_text=str(item["english_text"]).strip()))
+        except Exception as exc:
+            raise RewriteError(f"bad script segment: {item!r}") from exc
+    return [s for s in out if s.english_text]
+
+
+def _transcript_block(segments) -> str:
+    return "\n".join(f"[{s.start:.1f}-{s.end:.1f}] {s.text}" for s in segments)
+
+
+def _generate_text(api_key: str, prompt: str, image_paths) -> str:
+    import google.generativeai as genai
+
+    genai.configure(api_key=api_key)
+    model = genai.GenerativeModel("gemini-2.0-flash")
+    parts = [prompt]
+    if image_paths:
+        from PIL import Image
+
+        for p in image_paths:
+            parts.append(Image.open(p))
+    response = model.generate_content(parts)
+    return response.text
+
+
+def rewrite_script(segments, frames, api_key: str) -> list[ScriptSegment]:
+    prompt = (
+        "Rewrite this Chinese video transcript in English. Keep the same facts, order and meaning, "
+        "but use different wording. Each rewritten segment must fit its [start-end] time window and "
+        "describe what is visible at that moment. Return ONLY a JSON array: "
+        '[{"start": number, "end": number, "english_text": "..."}]\n\n' + _transcript_block(segments)
+    )
+    image_paths = [getattr(f, "path", f) for f in (frames or [])]
+    attempts = [(prompt, image_paths), (prompt, [])] if image_paths else [(prompt, [])]
+    last_error: Exception | None = None
+    for p, imgs in attempts:
+        try:
+            raw = _generate_text(api_key, p, imgs)
+            parsed = parse_script_json(raw)
+        except Exception as exc:  # noqa: BLE001 - vision/quota/parse all fall back
+            last_error = exc
+            continue
+        if parsed:
+            return parsed
+        last_error = RewriteError("empty script")
+    raise RewriteError(f"script rewrite failed: {last_error}")
+
+
+def make_metadata(script, api_key: str) -> Metadata:
+    text = "\n".join(s.english_text for s in script)
+    prompt = (
+        "Write YouTube metadata in English for this narration. Return ONLY JSON: "
+        '{"title": "...", "description": "...", "tags": ["...", "..."]}. '
+        "Title max 100 characters.\n\n" + text
+    )
+    raw = _generate_text(api_key, prompt, [])
+    try:
+        data = json.loads(_strip_fences(raw))
+    except Exception as exc:
+        raise RewriteError(f"invalid metadata JSON: {exc}") from exc
+    title = str(data.get("title", "")).strip()[:100] or "Untitled video"
+    description = str(data.get("description", "")).strip()
+    tags = [str(t) for t in data.get("tags", [])][:15]
+    return Metadata(title=title, description=description, tags=tags)

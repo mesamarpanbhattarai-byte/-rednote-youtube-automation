@@ -1,0 +1,5 @@
+# Colour grade preset - one ffmpeg video filter per line.
+# Allowed: eq, curves, colorbalance, hue, unsharp, scale, pad, setsar
+eq=contrast=1.06:saturation=1.18:gamma=0.98
+hue=s=8
+unsharp=5:5:0.7

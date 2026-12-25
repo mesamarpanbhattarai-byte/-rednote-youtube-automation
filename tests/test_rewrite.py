@@ -1,0 +1,57 @@
+import json
+
+import pytest
+
+import src.rewrite as rewrite
+from src.rewrite import RewriteError, parse_script_json, rewrite_script
+
+
+def test_parse_script_json_preserves_timestamps():
+    text = json.dumps([{"start": 0, "end": 4, "english_text": "Hello there."}])
+    out = parse_script_json(text)
+    assert out[0].start == 0 and out[0].end == 4 and out[0].english_text == "Hello there."
+
+
+def test_parse_script_json_invalid_raises():
+    with pytest.raises(RewriteError):
+        parse_script_json("not json")
+
+
+def test_rewrite_falls_back_to_text_only(monkeypatch):
+    calls = {"n": 0}
+
+    def fake_generate(api_key, prompt, image_paths):
+        calls["n"] += 1
+        if image_paths:
+            raise RuntimeError("vision quota")
+        return json.dumps([{"start": 0, "end": 4, "english_text": "Fallback line."}])
+
+    monkeypatch.setattr(rewrite, "_generate_text", fake_generate)
+    from src.transcribe import Segment
+
+    from types import SimpleNamespace
+
+    out = rewrite_script([Segment(0, 4, "你好")], frames=[SimpleNamespace(path="f.jpg")], api_key="k")
+    assert out[0].english_text == "Fallback line."
+    assert calls["n"] == 2
+
+
+def test_rewrite_empty_script_raises(monkeypatch):
+    monkeypatch.setattr(rewrite, "_generate_text", lambda *a, **k: "[]")
+    from src.transcribe import Segment
+
+    with pytest.raises(RewriteError):
+        rewrite_script([Segment(0, 4, "你好")], frames=[], api_key="k")
+
+
+def test_metadata_title_truncated_to_100(monkeypatch):
+    long_title = "x" * 150
+    monkeypatch.setattr(
+        rewrite,
+        "_generate_text",
+        lambda *a, **k: json.dumps({"title": long_title, "description": "d", "tags": ["a"]}),
+    )
+    from src.rewrite import ScriptSegment
+
+    md = rewrite.make_metadata([ScriptSegment(0, 4, "hi")], api_key="k")
+    assert len(md.title) <= 100

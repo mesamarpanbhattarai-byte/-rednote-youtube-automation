@@ -1,0 +1,10 @@
+.superpowers/
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+work/
+*.mp4
+*.mp3
+*.wav
+cookies*.txt

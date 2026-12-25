@@ -54,11 +54,17 @@ def _transcript_block(segments) -> str:
     return "\n".join(f"[{s.start:.1f}-{s.end:.1f}] {s.text}" for s in segments)
 
 
+def _model_name() -> str:
+    import os
+
+    return os.environ.get("GEMINI_MODEL", "gemini-flash-latest")
+
+
 def _generate_text(api_key: str, prompt: str, image_paths) -> str:
     import google.generativeai as genai
 
     genai.configure(api_key=api_key)
-    model = genai.GenerativeModel("gemini-2.0-flash")
+    model = genai.GenerativeModel(_model_name())
     parts = [prompt]
     if image_paths:
         from PIL import Image

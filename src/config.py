@@ -14,6 +14,7 @@ class Settings:
     google_refresh_token: str
     rednote_cookie: str | None = None
     rednote_api_base: str = "https://rednote-api-nzkldq.fly.dev"
+    gemini_model: str = "gemini-flash-latest"
     tts_voice: str = "en-US-ChristopherNeural"
     whisper_model: str = "base"
     max_videos_per_run: int = 1
@@ -36,6 +37,7 @@ class Settings:
             google_refresh_token=required["GOOGLE_REFRESH_TOKEN"],
             rednote_cookie=os.environ.get("REDNOTE_COOKIE") or None,
             rednote_api_base=os.environ.get("REDNOTE_API_BASE", "https://rednote-api-nzkldq.fly.dev"),
+            gemini_model=os.environ.get("GEMINI_MODEL", "gemini-flash-latest"),
             tts_voice=os.environ.get("TTS_VOICE", cls.tts_voice.__class__ and "en-US-ChristopherNeural"),
             whisper_model=os.environ.get("WHISPER_MODEL", "base"),
             max_videos_per_run=int(os.environ.get("MAX_VIDEOS_PER_RUN", "1")),

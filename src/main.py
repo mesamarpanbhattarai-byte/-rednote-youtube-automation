@@ -123,7 +123,9 @@ def process_one(item, settings: Settings, state: State, workdir, deps: Deps | No
         stage = "voice"
         narration = deps.synthesize(script, settings.tts_voice, workdir / "voice")
         stage = "grade"
-        rendered = deps.render(video, narration, workdir / f"{item.note_id}.mp4", deps.preset_text)
+        # NOTE: must not equal the downloaded filename (rednote-api saves <note_id>.mp4
+        # in this same directory) or ffmpeg refuses to overwrite its own input.
+        rendered = deps.render(video, narration, workdir / f"{item.note_id}-graded.mp4", deps.preset_text)
         if dry_run:
             _save_artifacts(base_dir, item.note_id, rendered, script)
             return Outcome(status="rendered", reason="dry_run")

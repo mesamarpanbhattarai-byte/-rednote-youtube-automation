@@ -49,6 +49,38 @@ def test_process_one_happy_path_persists_youtube_id_before_archive(tmp_path):
     assert State(path=tmp_path / "processed.json").data["n1"]["youtube_id"] == "vid123"
 
 
+def test_render_output_never_collides_with_downloaded_input(tmp_path):
+    seen = {}
+
+    def fake_download(item, cookie, out_dir):
+        # rednote-api names its file exactly like this:
+        p = Path(out_dir) / f"{item.note_id}.mp4"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(b"in")
+        return p
+
+    def fake_render(video, narration, out, preset):
+        seen["video"] = str(video)
+        seen["out"] = str(out)
+        return Path(out)
+
+    deps = main.Deps(
+        download=fake_download,
+        transcribe=lambda video, model: [Segment(0, 4, "你好")],
+        extract_frames=lambda video, out_dir: [],
+        rewrite_script=lambda segs, frames, key: [ScriptSegment(0, 4, "Hello")],
+        synthesize=lambda script, voice, out_dir: Path("v.mp3"),
+        render=fake_render,
+        make_metadata=lambda script, key: Metadata(title="T", description="D", tags=[]),
+        upload=lambda *a, **k: "vid",
+        archive=lambda *a, **k: None,
+        preset_text="eq=contrast=1.05",
+    )
+    outcome = main.process_one(_item(), _settings(), State(path=tmp_path / "p.json"), tmp_path / "w", deps=deps, dry_run=True)
+    assert outcome.status == "rendered"
+    assert seen["video"] != seen["out"]
+
+
 def test_process_one_no_speech_never_uploads(tmp_path):
     uploaded = []
     deps = main.Deps(

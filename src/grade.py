@@ -25,7 +25,9 @@ def build_filterchain(preset_text: str) -> str:
 
 def build_command(video, narration, out, preset_text: str) -> list[str]:
     chain = build_filterchain(preset_text)
-    vf = f"{chain},scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280"
+    # format=yuv420p: the eq/curves/hue chain can emit yuv444p, which most
+    # players (and some YouTube ingest paths) cannot decode.
+    vf = f"{chain},scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280,format=yuv420p"
     return [
         "ffmpeg", "-y",
         "-i", str(video),

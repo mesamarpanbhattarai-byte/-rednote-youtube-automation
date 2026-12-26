@@ -1,0 +1,135 @@
+"""Link keeper: one registry of every provided RedNote link and every created
+YouTube link, so nothing is ever processed/uploaded twice.
+
+Statuses: provided -> previewed -> verified (blocked) / uploaded (blocked).
+A link blocks repeats only once it is verified (user approved its preview)
+or uploaded (it already has a YouTube video).
+"""
+import argparse
+import json
+import os
+from datetime import datetime, timezone
+from pathlib import Path
+
+from .queue import canonical_id
+
+BLOCKING = {"verified", "uploaded"}
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+class Keeper:
+    def __init__(self, path="links-keeper.json"):
+        self.path = Path(path)
+        self.data: dict = {"links": {}}
+        if self.path.exists():
+            try:
+                loaded = json.loads(self.path.read_text(encoding="utf-8") or "{}")
+                if isinstance(loaded, dict) and isinstance(loaded.get("links"), dict):
+                    self.data = loaded
+            except json.JSONDecodeError:
+                self.data = {"links": {}}
+
+    def _key(self, url_or_note_id: str) -> str:
+        return url_or_note_id if "://" not in url_or_note_id else canonical_id(url_or_note_id)
+
+    def _entry(self, url: str) -> dict:
+        key = self._key(url)
+        return self.data["links"].setdefault(
+            key,
+            {
+                "source_url": url,
+                "note_id": key,
+                "status": "provided",
+                "youtube_id": None,
+                "youtube_url": None,
+                "title": None,
+                "created_at": _now(),
+                "updated_at": _now(),
+            },
+        )
+
+    def get(self, url_or_note_id: str) -> dict | None:
+        return self.data["links"].get(self._key(url_or_note_id))
+
+    def is_known(self, url_or_note_id: str) -> bool:
+        return self.get(url_or_note_id) is not None
+
+    def is_blocked(self, url_or_note_id: str) -> bool:
+        e = self.get(url_or_note_id)
+        return bool(e and e.get("status") in BLOCKING)
+
+    def add_provided(self, url: str) -> dict:
+        e = self._entry(url)
+        e["updated_at"] = _now()
+        self.save()
+        return e
+
+    def mark_previewed(self, url: str, title: str | None = None) -> dict:
+        e = self._entry(url)
+        if e["status"] not in BLOCKING:
+            e["status"] = "previewed"
+        if title:
+            e["title"] = title
+        e["updated_at"] = _now()
+        self.save()
+        return e
+
+    def mark_verified(self, url: str) -> dict:
+        e = self._entry(url)
+        e["status"] = "verified"
+        e["verified_at"] = _now()
+        e["updated_at"] = _now()
+        self.save()
+        return e
+
+    def record_upload(self, url: str, youtube_id: str, title: str | None = None) -> dict:
+        e = self._entry(url)
+        e["status"] = "uploaded"
+        e["youtube_id"] = youtube_id
+        e["youtube_url"] = f"https://www.youtube.com/watch?v={youtube_id}"
+        e["uploaded_at"] = _now()
+        if title:
+            e["title"] = title
+        e["updated_at"] = _now()
+        self.save()
+        return e
+
+    def save(self) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.path.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(self.data, indent=2, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, self.path)
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(description="Video link keeper")
+    p.add_argument("--file", default="links-keeper.json")
+    p.add_argument("command", choices=["add", "preview", "verify", "uploaded", "list", "check"])
+    p.add_argument("url", nargs="?", default="")
+    p.add_argument("extra", nargs="?", default="", help="youtube_id for uploaded, or title for preview")
+    args = p.parse_args(argv)
+    k = Keeper(path=args.file)
+    if args.command == "list":
+        for key, e in sorted(k.data["links"].items()):
+            print(f"{e['status']:10} {e.get('source_url')} -> {e.get('youtube_url') or '-'}")
+        return 0
+    if args.command == "check":
+        print("known:", k.is_known(args.url), "blocked:", k.is_blocked(args.url))
+        return 0
+    if args.command == "add":
+        k.add_provided(args.url)
+    elif args.command == "preview":
+        k.mark_previewed(args.url, title=args.extra or None)
+    elif args.command == "verify":
+        k.mark_verified(args.url)
+    elif args.command == "uploaded":
+        k.record_upload(args.url, args.extra)
+    print("done:", k.get(args.url))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

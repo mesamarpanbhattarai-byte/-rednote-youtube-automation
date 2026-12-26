@@ -95,7 +95,7 @@ def _save_artifacts(base_dir: Path, note_id: str, rendered, script, metadata=Non
         pass  # artifacts are convenience only; never fail the pipeline for them
 
 
-def run_queue(items, settings: Settings, state: State, workdir, deps: Deps | None = None, max_videos: int | None = None, dry_run: bool = False) -> list[Outcome]:
+def run_queue(items, settings: Settings, state: State, workdir, deps: Deps | None = None, max_videos: int | None = None, dry_run: bool = False, keeper=None) -> list[Outcome]:
     """Process the queue. Failures do NOT consume the per-run success quota, so one
     captcha-blocked link cannot starve every later link for days."""
     limit = settings.max_videos_per_run if max_videos is None else max_videos
@@ -104,11 +104,15 @@ def run_queue(items, settings: Settings, state: State, workdir, deps: Deps | Non
     for item in items:
         if successes >= limit:
             break
+        if keeper is not None and (keeper.is_blocked(item.url) or keeper.is_blocked(item.note_id)):
+            continue  # link keeper: verified/uploaded links are never repeated
         if state.is_done(item.note_id):
             continue
         if item.note_id in state.data and not state.should_retry(item.note_id):
             continue
-        outcome = process_one(item, settings, state, workdir, deps=deps, dry_run=dry_run)
+        if keeper is not None:
+            keeper.add_provided(item.url)
+        outcome = process_one(item, settings, state, workdir, deps=deps, dry_run=dry_run, keeper=keeper)
         print(f"[{item.note_id}] {outcome.status} {outcome.reason} {outcome.youtube_id or ''}".strip())
         outcomes.append(outcome)
         if outcome.status in ("uploaded", "rendered"):
@@ -116,7 +120,7 @@ def run_queue(items, settings: Settings, state: State, workdir, deps: Deps | Non
     return outcomes
 
 
-def process_one(item, settings: Settings, state: State, workdir, deps: Deps | None = None, dry_run: bool = False) -> Outcome:
+def process_one(item, settings: Settings, state: State, workdir, deps: Deps | None = None, dry_run: bool = False, keeper=None) -> Outcome:
     deps = deps or default_deps()
     base_dir = Path(workdir)
     workdir = base_dir / item.note_id
@@ -166,6 +170,11 @@ def process_one(item, settings: Settings, state: State, workdir, deps: Deps | No
         youtube_id = deps.upload(rendered, metadata, settings)
         # Persist BEFORE anything else: a crash after this cannot re-upload.
         state.record_success(item.note_id, youtube_id)
+        if keeper is not None:
+            try:
+                keeper.record_upload(item.url, youtube_id, title=metadata.title)
+            except Exception as exc:  # noqa: BLE001 - keeper is a registry, never block the video
+                print(f"[{item.note_id}] keeper record failed: {exc}")
         _save_artifacts(base_dir, item.note_id, rendered, script, metadata, youtube_id)
         try:
             deps.archive(rendered, cookie=None)
@@ -188,6 +197,7 @@ def main(argv=None) -> int:
     parser.add_argument("--state", default="state/processed.json")
     parser.add_argument("--workdir", default="work")
     parser.add_argument("--dry-run", action="store_true", help="render only; do not upload")
+    parser.add_argument("--keeper", default="links-keeper.json")
     args = parser.parse_args(argv)
     try:
         settings = Settings.from_env()
@@ -196,7 +206,10 @@ def main(argv=None) -> int:
         return 2
     state = State(path=args.state)
     items = load_queue(args.queue)
-    run_queue(items, settings, state, args.workdir, dry_run=args.dry_run)
+    from .keeper import Keeper
+
+    keeper = Keeper(path=args.keeper)
+    run_queue(items, settings, state, args.workdir, dry_run=args.dry_run, keeper=keeper)
     return 0
 
 

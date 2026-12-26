@@ -78,7 +78,9 @@ def _generate_text(api_key: str, prompt: str, image_paths) -> str:
 def _rewrite_prompt(segments) -> str:
     return (
         "Rewrite this Chinese video transcript in English. Keep the same facts, order and meaning, "
-        "but use different wording. Each rewritten segment must fit its [start-end] time window and "
+        "but use different wording. Match the original speaking pace (roughly 2 words per second); "
+        "no rewritten segment should take more than about 15 percent longer to say than its window. "
+        "Each rewritten segment must fit its [start-end] time window and "
         "describe what is visible at that moment. Return ONLY a JSON array: "
         '[{"start": number, "end": number, "english_text": "..."}]\n\n' + _transcript_block(segments)
     )

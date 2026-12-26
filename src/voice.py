@@ -9,21 +9,36 @@ class FitDecision:
     atempo_factor: float
     pad_seconds: float
     trim_seconds: float
+    fit_target: float = 0.0  # effective window incl. following gap; 0 = caller's target
 
 
 def fit_plan(segments, durations: list[float]) -> list[FitDecision]:
-    """Pad short narration; speed up (max 1.15x) then trim over-long narration."""
+    """Anchor each line to its timestamp window.
+
+    Short speech is padded to its window. Over-long speech first uses the
+    silence gap before the next segment, then speeds up (max 1.5x); only
+    speech that still overruns after that is kept whole (never cut), which
+    the anchored concat absorbs with minimal drift.
+    """
     out = []
-    for seg, dur in zip(segments, durations):
-        target = max(0.1, float(seg.end) - float(seg.start))
-        if dur <= target:
-            out.append(FitDecision(atempo_factor=1.0, pad_seconds=target - dur, trim_seconds=0.0))
+    segs = list(segments)
+    for i, (seg, dur) in enumerate(zip(segs, durations)):
+        window = max(0.1, float(seg.end) - float(seg.start))
+        limit = float(segs[i + 1].start) if i + 1 < len(segs) else float(seg.end)
+        avail = max(window, limit - float(seg.start))
+        if dur <= window:
+            out.append(FitDecision(atempo_factor=1.0, pad_seconds=window - dur, trim_seconds=0.0, fit_target=window))
         else:
-            # Speed up (up to 1.35x) instead of cutting speech; any remaining
-            # overflow is kept whole by build_segment_filter (never mid-word cuts).
-            factor = min(1.35, dur / target)
+            factor = 1.0 if dur <= avail else min(1.5, dur / avail)
             adjusted = dur / factor
-            out.append(FitDecision(atempo_factor=factor, pad_seconds=0.0, trim_seconds=max(0.0, adjusted - target)))
+            out.append(
+                FitDecision(
+                    atempo_factor=factor,
+                    pad_seconds=max(0.0, avail - adjusted),
+                    trim_seconds=max(0.0, adjusted - avail),
+                    fit_target=avail,
+                )
+            )
     return out
 
 
@@ -44,11 +59,12 @@ def build_segment_filter(decision, target: float, pitch: float = 1.0) -> str:
     if decision.atempo_factor != 1.0:
         filters.append(f"atempo={decision.atempo_factor:.4f}")
     if decision.trim_seconds and decision.trim_seconds > 0:
-        # Speech still overruns its window: keep it whole (sentence endings are
-        # never cut). The concat step absorbs the overflow from following gaps.
+        # Speech still overruns even its extended window: keep it whole
+        # (sentence endings are never cut).
         return ",".join(filters)
-    filters.append(f"apad=whole_dur={target}")
-    filters.append(f"atrim=end={target}")
+    effective = decision.fit_target or target
+    filters.append(f"apad=whole_dur={effective}")
+    filters.append(f"atrim=end={effective}")
     return ",".join(filters)
 
 
@@ -202,25 +218,22 @@ def synthesize(script, voice_name: str, out_dir) -> Path:
         fitted.append(fitted_path)
         concat_inputs.append(fitted_path)
 
-    # Position narration on the real timeline: silence for the leading offset and gaps.
-    # Overflow from kept-whole segments is absorbed from following gaps first.
+    # Anchor every segment to its timestamp: silence fills only up to its
+    # start time, so any rare kept-whole overflow delays the next line a
+    # little instead of accumulating drift across the whole video.
     sequence: list[Path] = []
-    carry = 0.0
-    for i, (seg, gap, fitted_path) in enumerate(zip(script, timeline_gaps(script), concat_inputs)):
-        g = max(0.0, gap - carry)
-        carry = max(0.0, carry - gap)
-        if g > 0.01:
+    cursor = 0.0
+    for i, (seg, fitted_path) in enumerate(zip(script, concat_inputs)):
+        gap = max(0.0, float(seg.start) - cursor)
+        if gap > 0.01:
             silence = out_dir / f"silence-{i:03d}.wav"
             subprocess.run(
-                ["ffmpeg", "-y", "-f", "lavfi", "-i", "anullsrc=cl=stereo:r=48000", "-t", str(g), str(silence)],
+                ["ffmpeg", "-y", "-f", "lavfi", "-i", "anullsrc=cl=stereo:r=48000", "-t", str(gap), str(silence)],
                 capture_output=True, text=True, check=True, timeout=120,
             )
             sequence.append(silence)
         sequence.append(fitted_path)
-        target_i = max(0.1, float(seg.end) - float(seg.start))
-        actual_i = _probe_duration(fitted_path)
-        if actual_i > target_i:
-            carry += actual_i - target_i
+        cursor += gap + _probe_duration(fitted_path)
 
     list_file = out_dir / "concat.txt"
     list_file.write_text("".join(f"file '{p.resolve()}'\n" for p in sequence), encoding="utf-8")

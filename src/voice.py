@@ -206,6 +206,52 @@ def _probe_duration(path) -> float:
     return float(json.loads(result.stdout)["format"]["duration"])
 
 
+def chunk_segments(script, chunk_seconds: float = 15.0) -> list[list]:
+    """Group consecutive segments into ~chunk_seconds continuous chunks.
+
+    The voice is generated per chunk as flowing text (no per-line silence
+    padding), then anchored to the chunk's start timestamp.
+    """
+    chunks: list[list] = []
+    cur: list = []
+    start = None
+    for seg in script:
+        if start is None:
+            start = float(seg.start)
+        if cur and float(seg.end) - start >= chunk_seconds:
+            chunks.append(cur)
+            cur = [seg]
+            start = float(seg.start)
+        else:
+            cur.append(seg)
+    if cur:
+        chunks.append(cur)
+    return chunks
+
+
+def fit_chunk_plan(chunks, durations: list[float]) -> list[FitDecision]:
+    """Fit each continuous chunk to its window (using the following gap),
+    slowing (min 0.8x) or speeding (max 1.5x) instead of adding dead silence
+    or cutting speech."""
+    out = []
+    for i, (chunk, dur) in enumerate(zip(chunks, durations)):
+        start = float(chunk[0].start)
+        window = max(0.1, float(chunk[-1].end) - start)
+        limit = float(chunks[i + 1][0].start) if i + 1 < len(chunks) else float(chunk[-1].end)
+        avail = max(window, limit - start)
+        factor = min(1.5, max(0.8, dur / avail)) if avail > 0 else 1.0
+        adjusted = dur / factor
+        out.append(
+            FitDecision(
+                atempo_factor=factor,
+                pad_seconds=max(0.0, avail - adjusted),
+                trim_seconds=max(0.0, adjusted - avail),
+                fit_target=avail,
+            )
+        )
+    return out
+
+
 def synthesize(script, voice_name: str, out_dir) -> Path:
     import asyncio
     import os
@@ -226,49 +272,55 @@ def synthesize(script, voice_name: str, out_dir) -> Path:
         print(f"rubberband filter unavailable; skipping pitch shift ({pitch})")
         pitch = 1.0
 
-    raw_files = []
-    if provider == "fish":
-        try:
-            for i, seg in enumerate(script):
-                dest = out_dir / f"seg-{i:03d}.mp3"
-                dest.write_bytes(_fetch_fish_mp3(seg.english_text, fish_key, fish_voice, model=os.environ.get("FISH_MODEL") or None))
-                raw_files.append(dest)
-        except Exception as exc:  # noqa: BLE001 - e.g. insufficient credit: never lose the video
-            print(f"Fish Audio failed ({exc}); falling back to edge-tts")
-            provider = "edge"
-            raw_files = []
-    if provider == "edge":
-        import edge_tts
+    # Continuous paragraph chunks: generated as flowing text (no per-line
+    # dead-air padding), then anchored to each chunk's start timestamp.
+    chunks = chunk_segments(script)
+    texts = [" ".join(s.english_text for s in c) for c in chunks]
 
-        async def _save(text, dest):
-            await edge_tts.Communicate(text, voice_name).save(str(dest))
+    def _generate(prov: str) -> list[Path]:
+        files: list[Path] = []
+        for i, text in enumerate(texts):
+            dest = out_dir / f"chunk-{i:03d}.mp3"
+            if prov == "fish":
+                dest.write_bytes(_fetch_fish_mp3(text, fish_key, fish_voice, model=os.environ.get("FISH_MODEL") or None))
+            else:
+                import edge_tts
 
-        for i, seg in enumerate(script):
-            dest = out_dir / f"seg-{i:03d}.mp3"
-            asyncio.run(_save(seg.english_text, dest))
-            raw_files.append(dest)
+                async def _save(t, dest_=dest):
+                    await edge_tts.Communicate(t, voice_name).save(str(dest_))
+
+                asyncio.run(_save(text, dest))
+            files.append(dest)
+        return files
+
+    try:
+        raw_files = _generate(provider)
+    except Exception as exc:  # noqa: BLE001 - e.g. insufficient credit: never lose the video
+        print(f"{provider} TTS failed ({exc}); falling back to edge-tts")
+        provider = "edge"
+        raw_files = _generate("edge")
 
     durations = [_probe_duration(p) for p in raw_files]
-    plan = fit_plan(script, durations)
+    plan = fit_chunk_plan(chunks, durations)
     fitted = []
     concat_inputs = []
-    for i, (seg, raw, decision) in enumerate(zip(script, raw_files, plan)):
+    for i, (chunk, raw, decision) in enumerate(zip(chunks, raw_files, plan)):
         fitted_path = out_dir / f"fit-{i:03d}.wav"
-        target = max(0.1, float(seg.end) - float(seg.start))
+        window = max(0.1, float(chunk[-1].end) - float(chunk[0].start))
         subprocess.run(
-            ["ffmpeg", "-y", "-i", str(raw), "-af", build_segment_filter(apply_base_speed(decision, base_speed), target, pitch), "-ar", "48000", "-ac", "1", str(fitted_path)],
+            ["ffmpeg", "-y", "-i", str(raw), "-af", build_segment_filter(apply_base_speed(decision, base_speed), window, pitch), "-ar", "48000", "-ac", "1", str(fitted_path)],
             capture_output=True, text=True, check=True, timeout=300,
         )
         fitted.append(fitted_path)
         concat_inputs.append(fitted_path)
 
-    # Anchor every segment to its timestamp: silence fills only up to its
-    # start time, so any rare kept-whole overflow delays the next line a
+    # Anchor every chunk to its start timestamp: silence fills only up to
+    # the chunk start, so rare kept-whole overflow delays the next chunk a
     # little instead of accumulating drift across the whole video.
     sequence: list[Path] = []
     cursor = 0.0
-    for i, (seg, fitted_path) in enumerate(zip(script, concat_inputs)):
-        gap = max(0.0, float(seg.start) - cursor)
+    for i, (chunk, fitted_path) in enumerate(zip(chunks, concat_inputs)):
+        gap = max(0.0, float(chunk[0].start) - cursor)
         if gap > 0.01:
             silence = out_dir / f"silence-{i:03d}.wav"
             subprocess.run(

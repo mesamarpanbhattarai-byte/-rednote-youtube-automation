@@ -1,7 +1,30 @@
 import io
 import json
 
-from src.voice import FitDecision, _fetch_fish_mp3, apply_base_speed, build_segment_filter
+from src.rewrite import ScriptSegment
+from src.voice import FitDecision, _fetch_fish_mp3, apply_base_speed, build_segment_filter, chunk_segments, fit_chunk_plan
+
+
+def test_chunk_segments_groups_about_15_seconds():
+    segs = [ScriptSegment(i * 2.0, i * 2.0 + 2.0, f"line {i}") for i in range(20)]
+    chunks = chunk_segments(segs, chunk_seconds=15.0)
+    assert sum(len(c) for c in chunks) == 20
+    assert all(c[-1].end - c[0].start >= 14 for c in chunks[:-1])
+
+
+def test_fit_chunk_slows_down_to_fill_window():
+    chunks = [[ScriptSegment(0, 10, "x")], [ScriptSegment(20, 30, "y")]]
+    d = fit_chunk_plan(chunks, [17.0, 10.0])[0]
+    assert abs(d.atempo_factor - 0.85) < 1e-9
+    assert d.trim_seconds == 0
+    assert d.fit_target == 20.0
+
+
+def test_fit_chunk_overflow_kept_whole():
+    chunks = [[ScriptSegment(0, 10, "x")]]
+    d = fit_chunk_plan(chunks, [40.0])[0]
+    assert d.atempo_factor == 1.5
+    assert d.trim_seconds > 0
 
 
 def test_fetch_fish_mp3_request_shape():

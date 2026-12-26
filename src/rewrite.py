@@ -51,7 +51,12 @@ def parse_script_json(text: str) -> list[ScriptSegment]:
 
 
 def _transcript_block(segments) -> str:
-    return "\n".join(f"[{s.start:.1f}-{s.end:.1f}] {s.text}" for s in segments)
+    # Per-line word budget (English TTS ~2.5 words/sec): rewritten lines that
+    # exceed their window cannot be synced without extreme speed-up or cuts.
+    return "\n".join(
+        f"[{s.start:.1f}-{s.end:.1f} max {max(3, int((s.end - s.start) * 2.5))} words] {s.text}"
+        for s in segments
+    )
 
 
 def _model_name() -> str:
@@ -78,8 +83,8 @@ def _generate_text(api_key: str, prompt: str, image_paths) -> str:
 def _rewrite_prompt(segments) -> str:
     return (
         "Rewrite this Chinese video transcript in English. Keep the same facts, order and meaning, "
-        "but use different wording. Match the original speaking pace (roughly 2 words per second); "
-        "no rewritten segment should take more than about 15 percent longer to say than its window. "
+        "but use different wording. STRICT word budget: each segment's English must fit within the "
+        "'max N words' shown for that segment - short, punchy lines only, drop details if needed. "
         "Each rewritten segment must fit its [start-end] time window and "
         "describe what is visible at that moment. Return ONLY a JSON array: "
         '[{"start": number, "end": number, "english_text": "..."}]\n\n' + _transcript_block(segments)

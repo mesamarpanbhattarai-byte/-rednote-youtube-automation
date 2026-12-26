@@ -52,6 +52,19 @@ def timeline_gaps(script) -> list[float]:
     return gaps
 
 
+def apply_base_speed(decision, base_speed: float):
+    """Multiply a fit decision's speed by the creator's base pace factor
+    (e.g. 1.3x viral Roblox narration pace). Pitch is handled separately."""
+    if not base_speed or base_speed == 1.0:
+        return decision
+    return FitDecision(
+        atempo_factor=decision.atempo_factor * base_speed,
+        pad_seconds=decision.pad_seconds,
+        trim_seconds=decision.trim_seconds,
+        fit_target=decision.fit_target,
+    )
+
+
 def build_segment_filter(decision, target: float, pitch: float = 1.0) -> str:
     filters = []
     if pitch and pitch != 1.0:
@@ -176,7 +189,10 @@ def synthesize(script, voice_name: str, out_dir) -> Path:
     if eleven_key and not eleven_voice:
         print("ELEVENLABS_API_KEY set but ELEVENLABS_VOICE_ID missing; falling back to edge-tts")
     pitch_env = os.environ.get("TTS_PITCH_FACTOR", "")
-    pitch = float(pitch_env) if pitch_env else (1.12 if use_eleven else 1.0)
+    # Viral Roblox narration recipe: deep voice sped up (~1.3x) and pitched up (~1.36x).
+    pitch = float(pitch_env) if pitch_env else (1.36 if use_eleven else 1.0)
+    speed_env = os.environ.get("TTS_SPEED_FACTOR", "")
+    base_speed = float(speed_env) if speed_env else (1.3 if use_eleven else 1.0)
     if pitch != 1.0 and not _has_rubberband():
         print(f"rubberband filter unavailable; skipping pitch shift ({pitch})")
         pitch = 1.0
@@ -212,7 +228,7 @@ def synthesize(script, voice_name: str, out_dir) -> Path:
         fitted_path = out_dir / f"fit-{i:03d}.wav"
         target = max(0.1, float(seg.end) - float(seg.start))
         subprocess.run(
-            ["ffmpeg", "-y", "-i", str(raw), "-af", build_segment_filter(decision, target, pitch), "-ar", "48000", str(fitted_path)],
+            ["ffmpeg", "-y", "-i", str(raw), "-af", build_segment_filter(apply_base_speed(decision, base_speed), target, pitch), "-ar", "48000", str(fitted_path)],
             capture_output=True, text=True, check=True, timeout=300,
         )
         fitted.append(fitted_path)

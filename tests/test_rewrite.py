@@ -79,7 +79,7 @@ def test_rewrite_chunked_fallback_handles_long_scripts(monkeypatch):
 
     def chunk_provider(prompt):
         # Fail full-size prompts (simulate truncation), succeed on chunks.
-        times = re.findall(r"\[(\d+\.\d+)-(\d+\.\d+)\]", prompt)
+        times = re.findall(r"\[(\d+\.\d+)-(\d+\.\d+)", prompt)
         if len(times) > 10:
             return "truncated {"
         return json.dumps([

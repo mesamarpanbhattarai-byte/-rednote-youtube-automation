@@ -1,7 +1,17 @@
 import io
 import json
 
-from src.voice import FitDecision, _fetch_elevenlabs_mp3, build_segment_filter
+from src.voice import FitDecision, _fetch_elevenlabs_mp3, apply_base_speed, build_segment_filter
+
+
+def test_apply_base_speed_multiplies_factor():
+    d = apply_base_speed(FitDecision(1.2, 0.0, 0.0), 1.3)
+    assert abs(d.atempo_factor - 1.56) < 1e-9
+
+
+def test_apply_base_speed_one_is_unchanged():
+    d = apply_base_speed(FitDecision(1.1, 0.5, 0.0), 1.0)
+    assert d.atempo_factor == 1.1 and d.pad_seconds == 0.5
 
 
 def test_pitch_filter_included_when_raised():

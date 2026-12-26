@@ -164,7 +164,14 @@ _CRITIC_INSTRUCTIONS = (
     "(2) Score cap: if there is a weak opening hook, an incomplete/truncated sentence, or a "
     "factual mismatch with the original, cap the score at 49. "
     "(3) List every real problem you find, even minor ones; 'good' may contain at most 2 items. "
-    "(4) Each fix must say exactly what to change. Be specific: retention, clicks, factual mismatch."
+    "(4) Each fix must say exactly what to change. Be specific: retention, clicks, factual mismatch. "
+    "(5) Prefix every bad item with exactly one category: [HOOK], [PACING], [LENGTH], [AUDIENCE], "
+    "[SCENE-MATCH] or [CUT]. "
+    "(6) AUDIENCE TEST (mandatory): name the exact audience who will watch this and why they would "
+    "click and stay; if you cannot, cap the score at 49. Say how to target that exact audience "
+    "(title keywords, opening scene, thumbnail promise). "
+    "(7) SCENE-MATCH TEST (mandatory): check every timestamped segment - does the voiceover line "
+    "match the scene/action at that moment? List each mismatch and the exact timestamps to cut or tighten."
 )
 
 

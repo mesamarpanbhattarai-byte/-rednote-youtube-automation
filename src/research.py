@@ -92,6 +92,14 @@ def build_research_prompt(script_text: str) -> str:
         brief = ""
     if brief:
         prompt += "\n\nAUDIENCE BRIEF FROM REAL VIEWER DATA (use these retention lessons):\n" + brief[:3000]
+    try:
+        from .viral_research import load_viral_patterns
+
+        viral = load_viral_patterns()
+    except Exception:
+        viral = ""
+    if viral:
+        prompt += "\n\nVIRAL PATTERNS FROM WINNING VIDEOS IN OUR SECTOR (apply these):\n" + viral[:3000]
     return prompt
 
 

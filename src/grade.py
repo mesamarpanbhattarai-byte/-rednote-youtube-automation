@@ -32,7 +32,7 @@ def build_command(video, narration, out, preset_text: str) -> list[str]:
         "-i", str(narration),
         "-vf", vf,
         "-map", "0:v", "-map", "1:a",
-        "-c:v", "libx264", "-preset", "medium", "-crf", "20",
+        "-c:v", "libx264", "-preset", "medium", "-crf", "17",
         "-c:a", "aac", "-shortest",
         "-movflags", "+faststart",
         str(out),

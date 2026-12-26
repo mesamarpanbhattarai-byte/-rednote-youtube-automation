@@ -53,9 +53,12 @@ def test_rewrite_falls_back_when_gemini_quota_exceeded(monkeypatch):
     import src.critique as critique
 
     def fake_build_providers(env=None):
-        return [critique.Provider("groq", lambda prompt: json.dumps(
-            [{"start": 0, "end": 4, "english_text": "Fallback provider line."}]
-        ))]
+        return [
+            critique.Provider("groq", lambda prompt: "truncated json {"),
+            critique.Provider("openrouter", lambda prompt: json.dumps(
+                [{"start": 0, "end": 4, "english_text": "Fallback provider line."}]
+            )),
+        ]
 
     monkeypatch.setattr(critique, "build_providers", fake_build_providers)
     from src.transcribe import Segment

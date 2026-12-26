@@ -111,18 +111,19 @@ def rewrite_script(segments, frames, api_key: str) -> list[ScriptSegment]:
         last_error = exc
     # Gemini free quota is only 20 requests/day/model: fall back to other free
     # providers (OpenRouter/Groq/NVIDIA/FreeLLM) before giving up.
-    fallback_text = _fallback_generate(prompt)
-    if fallback_text:
+    def _valid_script(text: str) -> bool:
         try:
-            parsed = parse_script_json(fallback_text)
-            if parsed:
-                return parsed
-        except Exception as exc:  # noqa: BLE001
-            last_error = exc
+            return bool(parse_script_json(text))
+        except Exception:
+            return False
+
+    fallback_text = _fallback_generate(prompt, validator=_valid_script)
+    if fallback_text:
+        return parse_script_json(fallback_text)
     raise RewriteError(f"script rewrite failed: {last_error}")
 
 
-def _fallback_generate(prompt: str) -> str | None:
+def _fallback_generate(prompt: str, validator=None) -> str | None:
     try:
         from .critique import build_providers
 
@@ -130,9 +131,12 @@ def _fallback_generate(prompt: str) -> str | None:
             if provider.name == "gemini":
                 continue
             try:
-                return provider.call(prompt)
+                text = provider.call(prompt)
             except Exception:  # noqa: BLE001
                 continue
+            if validator is not None and not validator(text):
+                continue
+            return text
     except Exception:  # noqa: BLE001
         pass
     return None

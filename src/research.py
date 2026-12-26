@@ -171,6 +171,15 @@ def research_metadata(script, providers=None, settings=None):
         except Exception as exc:  # noqa: BLE001
             print(f"metadata synthesis failed, using first proposal: {exc}")
     md = _build_metadata(final)
+    # Search-SEO pass: deterministic fixes so search traffic keeps flowing
+    # even when browse/suggested push pauses (the usual view freeze).
+    try:
+        from .seo import apply_seo_fixes
+
+        md, seo_before, seo_after = apply_seo_fixes(md, script_text)
+        print(f"seo score: {seo_before['score']} -> {seo_after['score']} issues left: {seo_after['issues']}")
+    except Exception as exc:  # noqa: BLE001 - SEO is best-effort, never block upload
+        print(f"seo pass skipped: {exc}")
     report = {
         "proposals": [{"provider": p.provider, "title": p.title} for p in proposals],
         "synthesized": synthesized,

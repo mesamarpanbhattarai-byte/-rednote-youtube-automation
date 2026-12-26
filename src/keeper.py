@@ -11,7 +11,7 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .queue import canonical_id
+from .queue import State, canonical_id
 
 BLOCKING = {"verified", "uploaded", "removed", "private"}
 
@@ -114,6 +114,22 @@ class Keeper:
         e["updated_at"] = _now()
         self.save()
         return e
+
+    def is_youtube_known(self, youtube_id: str) -> bool:
+        return any(e.get("youtube_id") == youtube_id for e in self.data["links"].values())
+
+    def assert_upload_allowed(self, url: str, youtube_id: str | None = None) -> None:
+        """Fail closed: raise if this source (or YouTube ID) was already handled."""
+        if self.is_blocked(url):
+            raise RuntimeError(f"already uploaded/verified/private/removed, refusing repeat: {url}")
+        if youtube_id and self.is_youtube_known(youtube_id):
+            raise RuntimeError(f"already uploaded (duplicate YouTube ID): {youtube_id}")
+
+    def record_everywhere(self, url: str, youtube_id: str, title: str | None = None, state_path="state/processed.json") -> dict:
+        """Record an upload in BOTH the keeper and the pipeline state list."""
+        entry = self.record_upload(url, youtube_id, title=title)
+        State(path=state_path).record_success(entry["note_id"], youtube_id)
+        return entry
 
     def save(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)

@@ -61,3 +61,15 @@ def upload_video(path, metadata, creds=None, service=None) -> str:
     if not video_id:
         raise RuntimeError(f"YouTube upload returned no id: {response!r}")
     return video_id
+
+
+def upload_and_register(video_path, metadata, source_url, keeper, state_path="state/processed.json", creds=None, service=None) -> str:
+    """Upload once, then lock the source link in keeper + state forever.
+
+    Raises before uploading if the source was already handled (uploaded /
+    verified / private / removed) — uploaded videos are never repeated.
+    """
+    keeper.assert_upload_allowed(source_url)
+    video_id = upload_video(video_path, metadata, creds=creds, service=service)
+    keeper.record_everywhere(source_url, video_id, title=metadata.title, state_path=state_path)
+    return video_id

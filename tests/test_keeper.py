@@ -58,6 +58,35 @@ def test_mark_private_blocks_and_keeps_history(tmp_path):
     assert k.is_blocked(URL)
 
 
+def test_youtube_id_duplicate_detected(tmp_path):
+    k = Keeper(path=tmp_path / "links-keeper.json")
+    k.record_upload(URL, "abc123", title="T")
+    assert k.is_youtube_known("abc123")
+    assert not k.is_youtube_known("different1")
+
+
+def test_assert_upload_allowed_blocks_uploaded(tmp_path):
+    import pytest
+
+    k = Keeper(path=tmp_path / "links-keeper.json")
+    k.record_upload(URL, "abc123")
+    with pytest.raises(RuntimeError, match="already"):
+        k.assert_upload_allowed(URL)
+
+
+def test_record_everywhere_updates_keeper_and_state(tmp_path):
+    kp = tmp_path / "links-keeper.json"
+    sp = tmp_path / "processed.json"
+    k = Keeper(path=kp)
+    k.record_everywhere(URL, "xyz789", title="T", state_path=sp)
+    assert k.is_blocked(URL)
+    assert k.is_youtube_known("xyz789")
+    import json as _j
+
+    state = _j.loads(sp.read_text(encoding="utf-8"))
+    assert any(v.get("youtube_id") == "xyz789" for v in state.values())
+
+
 def test_save_load_roundtrip(tmp_path):
     p = tmp_path / "links-keeper.json"
     k = Keeper(path=p)

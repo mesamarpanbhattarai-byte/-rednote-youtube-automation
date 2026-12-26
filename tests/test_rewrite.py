@@ -3,7 +3,24 @@ import json
 import pytest
 
 import src.rewrite as rewrite
-from src.rewrite import RewriteError, ScriptSegment, parse_script_json, rewrite_script
+from src.rewrite import RewriteError, ScriptSegment, _rewrite_prompt, parse_script_json, rewrite_script
+
+
+def test_rewrite_prompt_has_viral_script_rules():
+    from src.transcribe import Segment as _Seg
+
+    p = _rewrite_prompt([_Seg(0, 2, "hello world")]).lower()
+    assert "american" in p and "slang" in p
+    assert "hook" in p
+    assert "commentary" in p
+    assert "invent" in p
+
+
+def test_rewrite_prompt_has_word_budgets():
+    from src.transcribe import Segment as _Seg
+
+    p = _rewrite_prompt([_Seg(0, 2, "hello world")])
+    assert "max 5 words" in p
 
 
 def test_parse_script_json_preserves_timestamps():

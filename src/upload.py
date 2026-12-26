@@ -46,7 +46,17 @@ def upload_video(path, metadata, creds=None, service=None) -> str:
         except Exception:
             media_body = None
     request = service.videos().insert(part="snippet,status", body=body, media_body=media_body)
-    response = request.execute()
+    if media_body is not None and hasattr(request, "next_chunk"):
+        # Resumable upload with retries: a dropped connection mid-transfer
+        # resumes the chunk instead of losing the whole 37 MB upload.
+        response = None
+        while response is None:
+            _, response = request.next_chunk(num_retries=5)
+    else:
+        try:
+            response = request.execute(num_retries=5)
+        except TypeError:
+            response = request.execute()
     video_id = response.get("id")
     if not video_id:
         raise RuntimeError(f"YouTube upload returned no id: {response!r}")

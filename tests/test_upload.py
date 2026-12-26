@@ -27,6 +27,43 @@ class FakeService:
         return self._videos
 
 
+class FakeResumableRequest:
+    def __init__(self):
+        self.calls = 0
+
+    def next_chunk(self, num_retries=0):
+        self.calls += 1
+        if self.calls == 1:
+            return None, None
+        return None, {"id": "resumed123"}
+
+
+class FakeResumableVideos:
+    def __init__(self):
+        self.req = FakeResumableRequest()
+
+    def insert(self, part, body, media_body=None):
+        return self.req
+
+
+class FakeResumableService:
+    def __init__(self):
+        self._videos = FakeResumableVideos()
+
+    def videos(self):
+        return self._videos
+
+
+def test_upload_resumable_retries_via_next_chunk(tmp_path):
+    video = tmp_path / "v.mp4"
+    video.write_bytes(b"x" * 100)
+    svc = FakeResumableService()
+    md = Metadata(title="T", description="D", tags=[])
+    vid = upload_video(video, md, service=svc)
+    assert vid == "resumed123"
+    assert svc.videos().req.calls >= 2
+
+
 def test_upload_is_public_and_returns_id(tmp_path):
     video = tmp_path / "v.mp4"
     video.write_bytes(b"x")

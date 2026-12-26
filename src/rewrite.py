@@ -83,7 +83,14 @@ def _generate_text(api_key: str, prompt: str, image_paths) -> str:
 def _rewrite_prompt(segments) -> str:
     return (
         "Rewrite this Chinese video transcript in English. Keep the same facts, order and meaning, "
-        "but use different wording. STRICT word budget: each segment's English must fit within the "
+        "but use different wording. Use natural American English with modern American slang, humor "
+        "and real emotion so it sounds like a human storyteller, never robotic or AI-generated. "
+        "Start with a strong hook in the first segment that teases the biggest payoff without spoiling it. "
+        "Add brief original commentary and unique observations where the visuals allow, to give viewers "
+        "real value; keep it varied, never repetitive or generic. Do not invent events, fake reactions, "
+        "or details that are not in the transcript/visuals, and do not add filler. The segments together "
+        "must read as one continuous flowing paragraph matching the exact total duration. "
+        "STRICT word budget: each segment's English must fit within the "
         "'max N words' shown for that segment - short, punchy lines only, drop details if needed. "
         "Each rewritten segment must fit its [start-end] time window and "
         "describe what is visible at that moment. Return ONLY a JSON array: "
@@ -199,7 +206,9 @@ def _revise_prompt(script, report: dict) -> str:
     bad = "\n".join(f"- BAD: {b}" for b in report.get("all_bad", []))
     fix = "\n".join(f"- FIX: {f}" for f in report.get("all_fix", []))
     return (
-        "Revise this narration script using the critics' feedback. Keep EXACTLY the same timestamps "
+        "Revise this narration script using the critics' feedback. Keep the natural American voice, "
+        "strong hook, humor and emotion; add original commentary where it helps; invent no new events. "
+        "Keep EXACTLY the same timestamps "
         "and the same number of segments. Return ONLY a JSON array "
         '[{"start": number, "end": number, "english_text": "..."}].\n'
         f"CRITICS SAID:\n{bad}\n{fix}\n\nCURRENT SCRIPT:\n{lines}"

@@ -76,6 +76,63 @@ def _fetch_elevenlabs_mp3(text: str, api_key: str, voice_id: str, model_id: str,
         return resp.read()
 
 
+def _make_cleanvoice_client(api_key: str):
+    from cleanvoice import Cleanvoice
+
+    try:
+        return Cleanvoice(api_key=api_key)
+    except TypeError:
+        return Cleanvoice({"api_key": api_key})
+
+
+def refine_with_cleanvoice(audio_path, api_key: str, client=None, opener=None) -> Path:
+    """Enhance a finished voiceover with Cleanvoice (studio sound + normalize).
+
+    Enhancement only: no filler/silence cutting, so timing/duration stay in sync
+    with the video. Costs ~1 credit per minute of audio on the user's plan.
+    """
+    import urllib.request
+
+    audio_path = Path(audio_path)
+    dest = audio_path.with_name(audio_path.stem + "-cleaned" + audio_path.suffix)
+    client = client or _make_cleanvoice_client(api_key)
+    result = client.process(
+        str(audio_path),
+        remove_noise=True,
+        normalize=True,
+        studio_sound=True,
+    )
+    audio = result.audio
+    download = getattr(audio, "download", None)
+    if callable(download):
+        download(str(dest))
+    else:
+        url = getattr(audio, "url", None)
+        if not url:
+            raise RuntimeError(f"Cleanvoice result has no download/url: {audio!r}")
+        opener = opener or urllib.request.urlopen
+        req = urllib.request.Request(url)
+        with opener(req, timeout=300) as resp:
+            dest.write_bytes(resp.read())
+    if not dest.exists() or dest.stat().st_size == 0:
+        raise RuntimeError("Cleanvoice produced no output file")
+    return dest
+
+
+def maybe_refine_voiceover(audio_path, api_key=None) -> Path:
+    """Refine with Cleanvoice when a key is configured; any failure keeps the original."""
+    import os
+
+    key = api_key if api_key is not None else os.environ.get("CLEANVOICE_API_KEY", "")
+    if not key:
+        return Path(audio_path)
+    try:
+        return refine_with_cleanvoice(audio_path, key)
+    except Exception as exc:  # noqa: BLE001 - enhancement is optional polish, never block the video
+        print(f"Cleanvoice refinement failed, keeping original voiceover: {exc}")
+        return Path(audio_path)
+
+
 def _probe_duration(path) -> float:
     result = subprocess.run(
         ["ffprobe", "-v", "quiet", "-print_format", "json", "-show_format", str(path)],
@@ -163,4 +220,4 @@ def synthesize(script, voice_name: str, out_dir) -> Path:
         ["ffmpeg", "-y", "-i", str(joined), "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-codec:a", "libmp3lame", "-q:a", "2", str(final)],
         capture_output=True, text=True, check=True, timeout=300,
     )
-    return final
+    return maybe_refine_voiceover(final)

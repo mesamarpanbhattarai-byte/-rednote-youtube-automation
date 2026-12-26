@@ -28,6 +28,7 @@ class Settings:
     elevenlabs_voice_id: str = ""
     elevenlabs_model_id: str = "eleven_flash_v2_5"
     pitch_factor: float = 1.12
+    cleanvoice_api_key: str | None = None
     save_critique_report: object = None
     tts_voice: str = "en-US-ChristopherNeural"
     whisper_model: str = "base"
@@ -65,6 +66,7 @@ class Settings:
             elevenlabs_voice_id=os.environ.get("ELEVENLABS_VOICE_ID", ""),
             elevenlabs_model_id=os.environ.get("ELEVENLABS_MODEL_ID", "eleven_flash_v2_5"),
             pitch_factor=float(os.environ.get("TTS_PITCH_FACTOR", "1.12")),
+            cleanvoice_api_key=os.environ.get("CLEANVOICE_API_KEY") or None,
             tts_voice=os.environ.get("TTS_VOICE", cls.tts_voice.__class__ and "en-US-ChristopherNeural"),
             whisper_model=os.environ.get("WHISPER_MODEL", "base"),
             max_videos_per_run=int(os.environ.get("MAX_VIDEOS_PER_RUN", "1")),

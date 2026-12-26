@@ -149,6 +149,29 @@ def test_revise_metadata_falls_back_when_gemini_quota_out(monkeypatch):
     assert md.title == "Short Better Title"
 
 
+def test_rewrite_retimes_fallback_output_by_order(monkeypatch):
+    def raising_generate(api_key, prompt, image_paths):
+        raise RuntimeError("429 quota exceeded")
+
+    monkeypatch.setattr(rewrite, "_generate_text", raising_generate)
+    import src.critique as critique
+
+    def sloppy_provider(prompt):
+        # Wrong timestamps, right count/texts -> should be retimed to our windows.
+        return json.dumps([
+            {"start": 0, "end": 99, "english_text": "first line"},
+            {"start": 99, "end": 100, "english_text": "second line"},
+        ])
+
+    monkeypatch.setattr(critique, "build_providers", lambda env=None: [critique.Provider("groq", sloppy_provider)])
+    from src.transcribe import Segment
+
+    segs = [Segment(0, 2, "a"), Segment(2, 5, "b")]
+    out = rewrite_script(segs, frames=[], api_key="k")
+    assert [(s.start, s.end) for s in out] == [(0, 2), (2, 5)]
+    assert out[1].english_text == "second line"
+
+
 def test_metadata_title_truncated_to_100(monkeypatch):
     long_title = "x" * 150
     monkeypatch.setattr(

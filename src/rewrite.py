@@ -107,6 +107,13 @@ def _fallback_providers() -> list:
         return []
 
 
+def _retime_to(parsed: list[ScriptSegment], segments) -> list[ScriptSegment] | None:
+    """Restore our exact timestamps onto provider text (order preserved)."""
+    if len(parsed) != len(segments):
+        return None
+    return [ScriptSegment(s.start, s.end, p.english_text) for s, p in zip(segments, parsed)]
+
+
 def _rewrite_chunked(segments, providers, chunk_size: int = 10) -> list[ScriptSegment]:
     """Rewrite in small chunks: reasoning/free providers truncate full-length scripts."""
     out: list[ScriptSegment] = []
@@ -118,8 +125,8 @@ def _rewrite_chunked(segments, providers, chunk_size: int = 10) -> list[ScriptSe
                 cand = parse_script_json(provider.call(_rewrite_prompt(chunk)))
             except Exception:  # noqa: BLE001
                 continue
-            if same_timing(chunk, cand):
-                parsed = cand
+            parsed = _retime_to(cand, chunk)
+            if parsed is not None:
                 break
         if parsed is None:
             raise RewriteError(f"chunked fallback failed at segment {i}")
@@ -166,7 +173,9 @@ def rewrite_script(segments, frames, api_key: str) -> list[ScriptSegment]:
 
     fallback_text = _fallback_generate(prompt, validator=_valid_script)
     if fallback_text:
-        return parse_script_json(fallback_text)
+        retimed = _retime_to(parse_script_json(fallback_text), segments)
+        if retimed is not None:
+            return retimed
     providers = _fallback_providers()
     if providers:
         try:
@@ -231,8 +240,9 @@ def revise_script_with_critique(script, report: dict, api_key: str) -> list[Scri
             cand = parse_script_json(provider.call(prompt))
         except Exception:  # noqa: BLE001
             continue
-        if same_timing(script, cand):
-            return cand
+        retimed = _retime_to(cand, script)
+        if retimed is not None:
+            return retimed
     # 3) Chunked revision (reasoning providers truncate full-length output)
     out: list[ScriptSegment] = []
     for i in range(0, len(script), 10):
@@ -244,8 +254,8 @@ def revise_script_with_critique(script, report: dict, api_key: str) -> list[Scri
                 cand = parse_script_json(provider.call(chunk_prompt))
             except Exception:  # noqa: BLE001
                 continue
-            if same_timing(chunk, cand):
-                done = cand
+            done = _retime_to(cand, chunk)
+            if done is not None:
                 break
         if done is None:
             raise RewriteError(f"revision failed at segment {i} (all providers)")

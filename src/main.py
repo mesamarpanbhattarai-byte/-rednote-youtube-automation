@@ -30,6 +30,7 @@ class Deps:
     critique_script: Callable | None = None
     critique_metadata: Callable | None = None
     research_metadata: Callable | None = None
+    first30_fix: Callable | None = None
 
 
 def _critique_script_adapter(script, segments, settings):
@@ -42,6 +43,12 @@ def _critique_metadata_adapter(metadata, script, settings):
     from .critique import critique_and_revise_metadata
 
     return critique_and_revise_metadata(metadata, script, settings)
+
+
+def _first30_adapter(script, settings):
+    from .first30 import apply_first30_fixes
+
+    return apply_first30_fixes(script, api_key=settings.gemini_api_key)
 
 
 def _research_metadata_adapter(script, settings):
@@ -76,6 +83,7 @@ def default_deps() -> Deps:
         critique_script=_critique_script_adapter,
         critique_metadata=_critique_metadata_adapter,
         research_metadata=_research_metadata_adapter,
+        first30_fix=_first30_adapter,
     )
 
 
@@ -163,6 +171,14 @@ def process_one(item, settings: Settings, state: State, workdir, deps: Deps | No
                     script = revised
             except Exception as exc:  # noqa: BLE001 - critics are advisory, never block upload
                 print(f"[{item.note_id}] script critique skipped: {exc}")
+        # First-30 viewer simulation: weak hooks get fixed before recording.
+        if deps.first30_fix is not None:
+            try:
+                fixed = deps.first30_fix(script, settings)
+                if fixed:
+                    script = fixed
+            except Exception as exc:  # noqa: BLE001 - opening fixes are best-effort
+                print(f"[{item.note_id}] first30 fix skipped: {exc}")
         stage = "metadata"
         metadata = None
         if deps.research_metadata is not None:

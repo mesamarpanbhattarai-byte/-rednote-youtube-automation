@@ -95,6 +95,21 @@ viewer behaviour: what people loved (kept) and where they skipped (fixed).
   research prompts, so loved beats are repeated and skip points are fixed
   in the next video automatically.
 
+## First-30-Seconds Viewer Agent
+`src/first30.py` simulates 4 viewer types (curious kid, casual scroller,
+loyal fan, parent) on the opening 30s: hook score, who leaves at which
+second, estimated skip rate, and concrete fixes. `apply_first30_fixes`
+rewrites only segments starting before 30s (timings/tail untouched) via
+the critic-revision path — original kept if every provider fails.
+Wired into `process_one` after script critique, before voice.
+
+## Viral research agent
+`work/viral_research_run.py <youtube-urls...>` fetches Data API metrics
+for reference videos, extracts why they spread (velocity, duration sweet
+spot, title words, engagement, publish hours) into `viral-patterns.md`,
+which the research-metadata prompt must apply. Eyes-skill deep dives
+(editing DNA, first-seconds pacing) complement the metrics pass.
+
 ## Daily commands
 - Verify system: `python -m src.verifier --out docs/channel-checklist.md`
 - Channel audit once: `python work/channel_audit_run.py --once`

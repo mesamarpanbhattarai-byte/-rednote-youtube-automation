@@ -21,6 +21,9 @@ class Settings:
     openrouter_model: str = "openrouter/free"
     nvidia_api_key: str | None = None
     nvidia_model: str = "nvidia/nemotron-3.5-lightning-30b-a3b"
+    orcarouter_api_key: str | None = None
+    orcarouter_base_url: str = "https://api.orcarouter.ai"
+    orcarouter_model: str = "orcarouter/auto"
     freellm_api_key: str | None = None
     freellm_base_url: str = ""
     freellm_model: str = ""
@@ -59,6 +62,9 @@ class Settings:
             openrouter_model=os.environ.get("OPENROUTER_MODEL", "openrouter/free"),
             nvidia_api_key=os.environ.get("NVIDIA_API_KEY") or None,
             nvidia_model=os.environ.get("NVIDIA_MODEL", "nvidia/nemotron-3.5-lightning-30b-a3b"),
+            orcarouter_api_key=os.environ.get("ORCAROUTER_API_KEY") or None,
+            orcarouter_base_url=os.environ.get("ORCAROUTER_BASE_URL", "https://api.orcarouter.ai"),
+            orcarouter_model=os.environ.get("ORCAROUTER_MODEL", "orcarouter/auto"),
             freellm_api_key=os.environ.get("FREE_LLM_API_KEY") or None,
             freellm_base_url=os.environ.get("FREE_LLM_BASE_URL", ""),
             freellm_model=os.environ.get("FREE_LLM_MODEL", ""),

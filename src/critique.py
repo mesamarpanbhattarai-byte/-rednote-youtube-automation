@@ -39,6 +39,8 @@ def available_providers(env=None) -> list[str]:
         names.append("openrouter")
     if e.get("NVIDIA_API_KEY"):
         names.append("nvidia")
+    if e.get("ORCAROUTER_API_KEY"):
+        names.append("orcarouter")
     if e.get("FREE_LLM_API_KEY"):
         names.append("freellm")
     return names
@@ -62,6 +64,34 @@ def _openai_chat(api_key: str, base_url: str, model: str, prompt: str) -> str:
         data = json.loads(resp.read().decode("utf-8", errors="replace"))
     # Reasoning models may return content=None (all tokens spent thinking); treat as empty.
     return data["choices"][0]["message"].get("content") or ""
+
+
+def _anthropic_chat(api_key: str, base_url: str, model: str, prompt: str) -> str:
+    """Anthropic Messages API shape (used by OrcaRouter): POST /v1/messages."""
+    body = json.dumps(
+        {"model": model, "max_tokens": 6000, "messages": [{"role": "user", "content": prompt}]}
+    ).encode()
+    req = urllib.request.Request(
+        base_url.rstrip("/") + "/v1/messages",
+        data=body,
+        method="POST",
+        headers={
+            "x-api-key": api_key,
+            "anthropic-version": "2023-06-01",
+            "Content-Type": "application/json",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=180) as resp:
+        data = json.loads(resp.read().decode("utf-8", errors="replace"))
+    blocks = data.get("content") or []
+    text = "".join(b.get("text", "") for b in blocks if isinstance(b, dict) and b.get("text"))
+    if text:
+        return text
+    choices = data.get("choices") or []
+    if choices:
+        return choices[0].get("message", {}).get("content") or ""
+    return ""
 
 
 def build_providers(env=None) -> list[Provider]:
@@ -88,6 +118,11 @@ def build_providers(env=None) -> list[Provider]:
         key = e["NVIDIA_API_KEY"]
         model = e.get("NVIDIA_MODEL", "nvidia/nemotron-3.5-lightning-30b-a3b")
         providers.append(Provider("nvidia", lambda p, _k=key, _m=model: _openai_chat(_k, "https://integrate.api.nvidia.com/v1", _m, p)))
+    if e.get("ORCAROUTER_API_KEY"):
+        key = e["ORCAROUTER_API_KEY"]
+        base = e.get("ORCAROUTER_BASE_URL", "https://api.orcarouter.ai")
+        model = e.get("ORCAROUTER_MODEL", "orcarouter/auto")
+        providers.append(Provider("orcarouter", lambda p, _k=key, _b=base, _m=model: _anthropic_chat(_k, _b, _m, p)))
     if e.get("FREE_LLM_API_KEY") and e.get("FREE_LLM_MODEL"):
         key = e["FREE_LLM_API_KEY"]
         base = e.get("FREE_LLM_BASE_URL", "https://api.freellm.example/v1")
@@ -179,6 +214,9 @@ def _providers_from_settings(settings) -> list[Provider]:
         "OPENROUTER_API_KEY": getattr(settings, "openrouter_api_key", "") or None,
         "NVIDIA_API_KEY": getattr(settings, "nvidia_api_key", "") or None,
         "NVIDIA_MODEL": getattr(settings, "nvidia_model", "") or None,
+        "ORCAROUTER_API_KEY": getattr(settings, "orcarouter_api_key", "") or None,
+        "ORCAROUTER_BASE_URL": getattr(settings, "orcarouter_base_url", "") or None,
+        "ORCAROUTER_MODEL": getattr(settings, "orcarouter_model", "") or None,
         "FREE_LLM_API_KEY": getattr(settings, "freellm_api_key", "") or None,
         "FREE_LLM_BASE_URL": getattr(settings, "freellm_base_url", "") or None,
         "FREE_LLM_MODEL": getattr(settings, "freellm_model", "") or None,

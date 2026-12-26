@@ -77,6 +77,40 @@ def test_openai_chat_none_content_returns_empty_string(monkeypatch):
     assert critique._openai_chat("k", "https://example.test/v1", "m", "prompt") == ""
 
 
+def test_orcarouter_provider_uses_anthropic_endpoint(monkeypatch):
+    import src.critique as critique
+
+    captured = {}
+
+    class Resp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return b'{"content": [{"type": "text", "text": "hello from orca"}]}'
+
+    def fake_urlopen(req, timeout=None):
+        captured["url"] = req.full_url
+        captured["key"] = req.get_header("X-api-key")
+        import json as _j
+
+        captured["body"] = _j.loads(req.data.decode())
+        return Resp()
+
+    monkeypatch.setattr(critique.urllib.request, "urlopen", fake_urlopen)
+    providers = critique.build_providers({"ORCAROUTER_API_KEY": "sk-orca-test"})
+    assert [p.name for p in providers] == ["orcarouter"]
+    out = providers[0].call("Say hi")
+    assert out == "hello from orca"
+    assert captured["url"] == "https://api.orcarouter.ai/v1/messages"
+    assert captured["key"] == "sk-orca-test"
+    assert captured["body"]["model"] == "orcarouter/auto"
+    assert "orcarouter" in critique.available_providers({"ORCAROUTER_API_KEY": "x"})
+
+
 def test_nvidia_provider_uses_integrate_endpoint(monkeypatch):
     import src.critique as critique
 

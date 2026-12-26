@@ -187,20 +187,54 @@ def same_timing(a: list[ScriptSegment], b: list[ScriptSegment]) -> bool:
     )
 
 
-def revise_script_with_critique(script, report: dict, api_key: str) -> list[ScriptSegment]:
+def _revise_prompt(script, report: dict) -> str:
     lines = "\n".join(f'{{"start": {s.start}, "end": {s.end}, "english_text": {json.dumps(s.english_text)}}}' for s in script)
     bad = "\n".join(f"- BAD: {b}" for b in report.get("all_bad", []))
     fix = "\n".join(f"- FIX: {f}" for f in report.get("all_fix", []))
-    prompt = (
+    return (
         "Revise this narration script using the critics' feedback. Keep EXACTLY the same timestamps "
         "and the same number of segments. Return ONLY a JSON array "
         '[{"start": number, "end": number, "english_text": "..."}].\n'
         f"CRITICS SAID:\n{bad}\n{fix}\n\nCURRENT SCRIPT:\n{lines}"
     )
-    revised = parse_script_json(_generate_text(api_key, prompt, []))
-    if not same_timing(script, revised):
-        raise RewriteError("revised script timing/count changed; rejecting revision")
-    return revised
+
+
+def revise_script_with_critique(script, report: dict, api_key: str) -> list[ScriptSegment]:
+    prompt = _revise_prompt(script, report)
+    # 1) Gemini full revision
+    try:
+        revised = parse_script_json(_generate_text(api_key, prompt, []))
+        if same_timing(script, revised):
+            return revised
+    except Exception:  # noqa: BLE001 - quota etc: fall through to free providers
+        pass
+    providers = _fallback_providers()
+    # 2) Free providers, full script
+    for provider in providers:
+        try:
+            cand = parse_script_json(provider.call(prompt))
+        except Exception:  # noqa: BLE001
+            continue
+        if same_timing(script, cand):
+            return cand
+    # 3) Chunked revision (reasoning providers truncate full-length output)
+    out: list[ScriptSegment] = []
+    for i in range(0, len(script), 10):
+        chunk = script[i:i + 10]
+        chunk_prompt = _revise_prompt(chunk, report)
+        done = None
+        for provider in providers:
+            try:
+                cand = parse_script_json(provider.call(chunk_prompt))
+            except Exception:  # noqa: BLE001
+                continue
+            if same_timing(chunk, cand):
+                done = cand
+                break
+        if done is None:
+            raise RewriteError(f"revision failed at segment {i} (all providers)")
+        out.extend(done)
+    return out
 
 
 def revise_metadata_with_critique(metadata, report: dict, api_key: str) -> Metadata:
@@ -211,12 +245,25 @@ def revise_metadata_with_critique(metadata, report: dict, api_key: str) -> Metad
         '{"title": "...", "description": "...", "tags": ["..."]}. Title max 100 characters.\n'
         f"CRITICS SAID:\n{bad}\n{fix}\n\nCURRENT:\nTitle: {metadata.title}\nDescription: {metadata.description}\nTags: {metadata.tags}"
     )
-    data = json.loads(_strip_fences(_generate_text(api_key, prompt, [])))
-    return Metadata(
-        title=(str(data.get("title", "")).strip()[:100] or metadata.title),
-        description=str(data.get("description", metadata.description)).strip(),
-        tags=[str(t) for t in data.get("tags", metadata.tags)][:15],
-    )
+    def _from_data(data) -> Metadata:
+        if not isinstance(data, dict):
+            raise RewriteError("metadata revision did not return an object")
+        return Metadata(
+            title=(str(data.get("title", "")).strip()[:100] or metadata.title),
+            description=str(data.get("description", metadata.description)).strip(),
+            tags=[str(t) for t in data.get("tags", metadata.tags)][:15],
+        )
+
+    try:
+        return _from_data(json.loads(_strip_fences(_generate_text(api_key, prompt, []))))
+    except Exception:  # noqa: BLE001 - Gemini quota out: free providers revise instead
+        pass
+    for provider in _fallback_providers():
+        try:
+            return _from_data(json.loads(_strip_fences(provider.call(prompt))))
+        except Exception:  # noqa: BLE001
+            continue
+    raise RewriteError("metadata revision failed (all providers)")
 
 
 def make_metadata(script, api_key: str) -> Metadata:

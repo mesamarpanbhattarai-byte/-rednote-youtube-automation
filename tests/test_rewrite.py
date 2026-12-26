@@ -3,7 +3,7 @@ import json
 import pytest
 
 import src.rewrite as rewrite
-from src.rewrite import RewriteError, parse_script_json, rewrite_script
+from src.rewrite import RewriteError, ScriptSegment, parse_script_json, rewrite_script
 
 
 def test_parse_script_json_preserves_timestamps():
@@ -94,6 +94,42 @@ def test_rewrite_chunked_fallback_handles_long_scripts(monkeypatch):
     out = rewrite_script(segs, frames=[], api_key="k")
     assert len(out) == 25
     assert all(s.english_text == "chunked line" for s in out)
+
+
+def test_revise_script_falls_back_when_gemini_quota_out(monkeypatch):
+    import src.critique as critique
+    from src.rewrite import revise_script_with_critique
+
+    monkeypatch.setattr(rewrite, "_generate_text", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("429 quota")))
+    script = [ScriptSegment(0, 4, "draft one"), ScriptSegment(4, 8, "draft two")]
+
+    def fake_provider(prompt):
+        return json.dumps([
+            {"start": 0, "end": 4, "english_text": "revised by groq"},
+            {"start": 4, "end": 8, "english_text": "second revised"},
+        ])
+
+    monkeypatch.setattr(critique, "build_providers", lambda env=None: [critique.Provider("groq", fake_provider)])
+    out = revise_script_with_critique(script, {"all_bad": ["weak hook"], "all_fix": ["stronger hook"]}, api_key="k")
+    assert out[0].english_text == "revised by groq"
+
+
+def test_revise_metadata_falls_back_when_gemini_quota_out(monkeypatch):
+    import src.critique as critique
+    from src.rewrite import Metadata, revise_metadata_with_critique
+
+    monkeypatch.setattr(rewrite, "_generate_text", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("429 quota")))
+
+    def fake_provider(prompt):
+        return json.dumps({"title": "Short Better Title", "description": "new desc", "tags": ["a"]})
+
+    monkeypatch.setattr(critique, "build_providers", lambda env=None: [critique.Provider("groq", fake_provider)])
+    md = revise_metadata_with_critique(
+        Metadata(title="A very long draft title that goes on and on and on and on forever", description="old", tags=[]),
+        {"all_bad": ["too long"], "all_fix": ["shorten"]},
+        api_key="k",
+    )
+    assert md.title == "Short Better Title"
 
 
 def test_metadata_title_truncated_to_100(monkeypatch):

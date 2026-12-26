@@ -15,8 +15,16 @@ def test_no_pitch_filter_at_default():
 
 
 def test_segment_filter_has_atempo_and_trim():
-    f = build_segment_filter(FitDecision(1.1, 0.0, 1.0), 10.0, pitch=1.0)
+    f = build_segment_filter(FitDecision(1.1, 0.0, 0.0), 10.0, pitch=1.0)
     assert "atempo=1.1000" in f and "atrim" in f and "apad" in f
+
+
+def test_segment_filter_never_trims_overflow_speech():
+    # When speech still overruns its window after speed-up, keep it whole
+    # (no atrim/apad) so sentences are never cut mid-word.
+    f = build_segment_filter(FitDecision(1.35, 0.0, 2.5), 10.0, pitch=1.0)
+    assert "atempo=1.3500" in f
+    assert "atrim" not in f and "apad" not in f
 
 
 def test_fetch_elevenlabs_mp3_request_shape():

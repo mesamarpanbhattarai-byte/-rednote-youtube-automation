@@ -96,6 +96,20 @@ def test_nvidia_provider_uses_integrate_endpoint(monkeypatch):
     assert "nvidia" in critique.available_providers({"NVIDIA_API_KEY": "x"})
 
 
+def test_critique_prompt_is_strict_and_anti_sycophancy():
+    captured = {}
+
+    def fake(prompt):
+        captured["prompt"] = prompt
+        return '{"score": 40, "good": [], "bad": ["weak hook"], "fix": ["rewrite opening"]}'
+
+    critique_script("script", "transcript", [Provider("test", fake)])
+    p = captured["prompt"].lower()
+    assert "49" in p and "cap" in p
+    assert "quote" in p
+    assert "do not praise" in p or "no praise" in p or "not here to please" in p
+
+
 def test_critique_script_skips_failing_provider():
     def ok(prompt):
         return json.dumps({"score": 90, "good": ["g"], "bad": [], "fix": []})

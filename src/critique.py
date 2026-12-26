@@ -113,7 +113,7 @@ def aggregate(critiques: list[Critique]) -> dict:
     return {
         "providers": [c.provider for c in critiques],
         "avg_score": avg,
-        "should_revise": bool(avg is not None and avg < 80),
+        "should_revise": bool(avg is not None and avg < 85),
         "all_bad": [b for c in critiques for b in c.bad],
         "all_fix": [f for c in critiques for f in c.fix],
         "critiques": [c.to_dict() for c in critiques],
@@ -121,9 +121,15 @@ def aggregate(critiques: list[Critique]) -> dict:
 
 
 _CRITIC_INSTRUCTIONS = (
-    "You are a strict YouTube quality critic. Review the material and reply with ONLY JSON: "
+    "You are a strict YouTube quality critic. You are not here to please the creator and you "
+    "must not soften your judgement to be liked: no praise unless it is genuinely earned, no "
+    "generic compliments. Reply with ONLY JSON: "
     '{"score": 0-100, "good": ["..."], "bad": ["..."], "fix": ["..."]}. '
-    "Be specific: what is bad, what would improve audience retention/clicks, any factual mismatch."
+    "Rules: (1) Quote the exact bad line or phrase in every bad item. "
+    "(2) Score cap: if there is a weak opening hook, an incomplete/truncated sentence, or a "
+    "factual mismatch with the original, cap the score at 49. "
+    "(3) List every real problem you find, even minor ones; 'good' may contain at most 2 items. "
+    "(4) Each fix must say exactly what to change. Be specific: retention, clicks, factual mismatch."
 )
 
 

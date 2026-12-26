@@ -18,7 +18,7 @@ class Settings:
     groq_api_key: str | None = None
     groq_model: str = "llama-3.3-70b-versatile"
     openrouter_api_key: str | None = None
-    openrouter_model: str = "meta-llama/llama-3.3-70b-instruct:free"
+    openrouter_model: str = "openrouter/free"
     freellm_api_key: str | None = None
     freellm_base_url: str = ""
     freellm_model: str = ""
@@ -53,7 +53,7 @@ class Settings:
             groq_api_key=os.environ.get("GROQ_API_KEY") or None,
             groq_model=os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile"),
             openrouter_api_key=os.environ.get("OPENROUTER_API_KEY") or None,
-            openrouter_model=os.environ.get("OPENROUTER_MODEL", "meta-llama/llama-3.3-70b-instruct:free"),
+            openrouter_model=os.environ.get("OPENROUTER_MODEL", "openrouter/free"),
             freellm_api_key=os.environ.get("FREE_LLM_API_KEY") or None,
             freellm_base_url=os.environ.get("FREE_LLM_BASE_URL", ""),
             freellm_model=os.environ.get("FREE_LLM_MODEL", ""),

@@ -75,7 +75,7 @@ def build_providers(env=None) -> list[Provider]:
         providers.append(Provider("groq", lambda p, _k=key, _m=model: _openai_chat(_k, "https://api.groq.com/openai/v1", _m, p)))
     if e.get("OPENROUTER_API_KEY"):
         key = e["OPENROUTER_API_KEY"]
-        model = e.get("OPENROUTER_MODEL", "meta-llama/llama-3.3-70b-instruct:free")
+        model = e.get("OPENROUTER_MODEL", "openrouter/free")
         providers.append(Provider("openrouter", lambda p, _k=key, _m=model: _openai_chat(_k, "https://openrouter.ai/api/v1", _m, p)))
     if e.get("FREE_LLM_API_KEY") and e.get("FREE_LLM_MODEL"):
         key = e["FREE_LLM_API_KEY"]

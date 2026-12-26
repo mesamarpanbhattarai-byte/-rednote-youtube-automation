@@ -13,7 +13,7 @@ from pathlib import Path
 
 from .queue import canonical_id
 
-BLOCKING = {"verified", "uploaded"}
+BLOCKING = {"verified", "uploaded", "removed"}
 
 
 def _now() -> str:
@@ -85,6 +85,15 @@ class Keeper:
         self.save()
         return e
 
+    def mark_removed(self, url: str) -> dict:
+        """Video taken down (e.g. development-phase test upload). Keeps history, stays blocked."""
+        e = self._entry(url)
+        e["status"] = "removed"
+        e["removed_at"] = _now()
+        e["updated_at"] = _now()
+        self.save()
+        return e
+
     def record_upload(self, url: str, youtube_id: str, title: str | None = None) -> dict:
         e = self._entry(url)
         e["status"] = "uploaded"
@@ -107,7 +116,7 @@ class Keeper:
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description="Video link keeper")
     p.add_argument("--file", default="links-keeper.json")
-    p.add_argument("command", choices=["add", "preview", "verify", "uploaded", "list", "check"])
+    p.add_argument("command", choices=["add", "preview", "verify", "uploaded", "removed", "list", "check"])
     p.add_argument("url", nargs="?", default="")
     p.add_argument("extra", nargs="?", default="", help="youtube_id for uploaded, or title for preview")
     args = p.parse_args(argv)
@@ -127,6 +136,8 @@ def main(argv=None) -> int:
         k.mark_verified(args.url)
     elif args.command == "uploaded":
         k.record_upload(args.url, args.extra)
+    elif args.command == "removed":
+        k.mark_removed(args.url)
     print("done:", k.get(args.url))
     return 0
 

@@ -109,7 +109,33 @@ def rewrite_script(segments, frames, api_key: str) -> list[ScriptSegment]:
             return parsed
     except Exception as exc:  # noqa: BLE001
         last_error = exc
+    # Gemini free quota is only 20 requests/day/model: fall back to other free
+    # providers (OpenRouter/Groq/NVIDIA/FreeLLM) before giving up.
+    fallback_text = _fallback_generate(prompt)
+    if fallback_text:
+        try:
+            parsed = parse_script_json(fallback_text)
+            if parsed:
+                return parsed
+        except Exception as exc:  # noqa: BLE001
+            last_error = exc
     raise RewriteError(f"script rewrite failed: {last_error}")
+
+
+def _fallback_generate(prompt: str) -> str | None:
+    try:
+        from .critique import build_providers
+
+        for provider in build_providers():
+            if provider.name == "gemini":
+                continue
+            try:
+                return provider.call(prompt)
+            except Exception:  # noqa: BLE001
+                continue
+    except Exception:  # noqa: BLE001
+        pass
+    return None
 
 
 def same_timing(a: list[ScriptSegment], b: list[ScriptSegment]) -> bool:
@@ -157,7 +183,12 @@ def make_metadata(script, api_key: str) -> Metadata:
         '{"title": "...", "description": "...", "tags": ["...", "..."]}. '
         "Title max 100 characters.\n\n" + text
     )
-    raw = _generate_text(api_key, prompt, [])
+    try:
+        raw = _generate_text(api_key, prompt, [])
+    except Exception:  # noqa: BLE001 - Gemini quota out: try free fallback providers
+        raw = _fallback_generate(prompt)
+        if not raw:
+            raise
     try:
         data = json.loads(_strip_fences(raw))
     except Exception as exc:

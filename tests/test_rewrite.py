@@ -44,6 +44,26 @@ def test_rewrite_empty_script_raises(monkeypatch):
         rewrite_script([Segment(0, 4, "你好")], frames=[], api_key="k")
 
 
+def test_rewrite_falls_back_when_gemini_quota_exceeded(monkeypatch):
+    def raising_generate(api_key, prompt, image_paths):
+        raise RuntimeError("429 quota exceeded")
+
+    monkeypatch.setattr(rewrite, "_generate_text", raising_generate)
+
+    import src.critique as critique
+
+    def fake_build_providers(env=None):
+        return [critique.Provider("groq", lambda prompt: json.dumps(
+            [{"start": 0, "end": 4, "english_text": "Fallback provider line."}]
+        ))]
+
+    monkeypatch.setattr(critique, "build_providers", fake_build_providers)
+    from src.transcribe import Segment
+
+    out = rewrite_script([Segment(0, 4, "你好")], frames=[], api_key="k")
+    assert out[0].english_text == "Fallback provider line."
+
+
 def test_metadata_title_truncated_to_100(monkeypatch):
     long_title = "x" * 150
     monkeypatch.setattr(

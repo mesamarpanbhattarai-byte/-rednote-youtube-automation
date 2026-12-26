@@ -33,6 +33,9 @@ class Settings:
     pitch_factor: float = 1.0
     speed_factor: float = 1.0
     cleanvoice_api_key: str | None = None
+    fish_api_key: str | None = None
+    fish_voice_id: str = ""
+    fish_model: str = ""
     save_critique_report: object = None
     tts_voice: str = "en-US-ChristopherNeural"
     whisper_model: str = "base"
@@ -75,6 +78,9 @@ class Settings:
             pitch_factor=float(os.environ.get("TTS_PITCH_FACTOR", "1.0")),
             speed_factor=float(os.environ.get("TTS_SPEED_FACTOR", "1.0")),
             cleanvoice_api_key=os.environ.get("CLEANVOICE_API_KEY") or None,
+            fish_api_key=os.environ.get("FISH_API_KEY") or None,
+            fish_voice_id=os.environ.get("FISH_VOICE_ID", ""),
+            fish_model=os.environ.get("FISH_MODEL", ""),
             tts_voice=os.environ.get("TTS_VOICE", cls.tts_voice.__class__ and "en-US-ChristopherNeural"),
             whisper_model=os.environ.get("WHISPER_MODEL", "base"),
             max_videos_per_run=int(os.environ.get("MAX_VIDEOS_PER_RUN", "1")),

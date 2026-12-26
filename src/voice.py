@@ -168,6 +168,25 @@ def maybe_refine_voiceover(audio_path, api_key=None) -> Path:
         return Path(audio_path)
 
 
+def _fetch_fish_mp3(text: str, api_key: str, reference_id: str, opener=None, model: str | None = None) -> bytes:
+    """Fish Audio TTS: POST /v1/tts with Bearer key + voice reference_id -> MP3 bytes."""
+    import urllib.request
+    import json as _json
+
+    payload = {"text": text, "reference_id": reference_id, "format": "mp3", "mp3_bitrate": 128, "normalize": True}
+    if model:
+        payload["model"] = model
+    req = urllib.request.Request(
+        "https://api.fish.audio/v1/tts",
+        data=_json.dumps(payload).encode(),
+        method="POST",
+        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+    )
+    opener = opener or urllib.request.urlopen
+    with opener(req, timeout=180) as resp:
+        return resp.read()
+
+
 def _probe_duration(path) -> float:
     result = subprocess.run(
         ["ffprobe", "-v", "quiet", "-print_format", "json", "-show_format", str(path)],
@@ -186,7 +205,11 @@ def synthesize(script, voice_name: str, out_dir) -> Path:
     eleven_key = os.environ.get("ELEVENLABS_API_KEY", "")
     eleven_voice = os.environ.get("ELEVENLABS_VOICE_ID", "")
     use_eleven = bool(eleven_key and eleven_voice)
-    if eleven_key and not eleven_voice:
+    fish_key = os.environ.get("FISH_API_KEY", "")
+    fish_voice = os.environ.get("FISH_VOICE_ID", "")
+    use_fish = bool(fish_key and fish_voice)
+    provider = "fish" if use_fish else ("eleven" if use_eleven else "edge")
+    if eleven_key and not eleven_voice and not use_fish:
         print("ELEVENLABS_API_KEY set but ELEVENLABS_VOICE_ID missing; falling back to edge-tts")
     pitch_env = os.environ.get("TTS_PITCH_FACTOR", "")
     # Viral Roblox narration recipe: deep voice sped up (~1.3x) and pitched up (~1.36x).
@@ -198,18 +221,21 @@ def synthesize(script, voice_name: str, out_dir) -> Path:
         pitch = 1.0
 
     raw_files = []
-    if use_eleven:
+    if provider in ("fish", "eleven"):
         try:
-            model_id = os.environ.get("ELEVENLABS_MODEL_ID") or "eleven_flash_v2_5"
             for i, seg in enumerate(script):
                 dest = out_dir / f"seg-{i:03d}.mp3"
-                dest.write_bytes(_fetch_elevenlabs_mp3(seg.english_text, eleven_key, eleven_voice, model_id))
+                if provider == "fish":
+                    dest.write_bytes(_fetch_fish_mp3(seg.english_text, fish_key, fish_voice, model=os.environ.get("FISH_MODEL") or None))
+                else:
+                    model_id = os.environ.get("ELEVENLABS_MODEL_ID") or "eleven_flash_v2_5"
+                    dest.write_bytes(_fetch_elevenlabs_mp3(seg.english_text, eleven_key, eleven_voice, model_id))
                 raw_files.append(dest)
         except Exception as exc:  # noqa: BLE001 - e.g. 402 on free plan: never lose the video
-            print(f"ElevenLabs failed ({exc}); falling back to edge-tts")
-            use_eleven = False
+            print(f"{provider} TTS failed ({exc}); falling back to edge-tts")
+            provider = "edge"
             raw_files = []
-    if not use_eleven:
+    if provider == "edge":
         import edge_tts
 
         async def _save(text, dest):
@@ -228,7 +254,7 @@ def synthesize(script, voice_name: str, out_dir) -> Path:
         fitted_path = out_dir / f"fit-{i:03d}.wav"
         target = max(0.1, float(seg.end) - float(seg.start))
         subprocess.run(
-            ["ffmpeg", "-y", "-i", str(raw), "-af", build_segment_filter(apply_base_speed(decision, base_speed), target, pitch), "-ar", "48000", str(fitted_path)],
+            ["ffmpeg", "-y", "-i", str(raw), "-af", build_segment_filter(apply_base_speed(decision, base_speed), target, pitch), "-ar", "48000", "-ac", "1", str(fitted_path)],
             capture_output=True, text=True, check=True, timeout=300,
         )
         fitted.append(fitted_path)
@@ -244,7 +270,7 @@ def synthesize(script, voice_name: str, out_dir) -> Path:
         if gap > 0.01:
             silence = out_dir / f"silence-{i:03d}.wav"
             subprocess.run(
-                ["ffmpeg", "-y", "-f", "lavfi", "-i", "anullsrc=cl=stereo:r=48000", "-t", str(gap), str(silence)],
+                ["ffmpeg", "-y", "-f", "lavfi", "-i", "anullsrc=cl=mono:r=48000", "-t", str(gap), str(silence)],
                 capture_output=True, text=True, check=True, timeout=120,
             )
             sequence.append(silence)

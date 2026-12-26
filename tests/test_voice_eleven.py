@@ -1,7 +1,32 @@
 import io
 import json
 
-from src.voice import FitDecision, _fetch_elevenlabs_mp3, apply_base_speed, build_segment_filter
+from src.voice import FitDecision, _fetch_elevenlabs_mp3, _fetch_fish_mp3, apply_base_speed, build_segment_filter
+
+
+def test_fetch_fish_mp3_request_shape():
+    captured = {}
+
+    class Resp(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def fake_opener(req, timeout=None):
+        captured["url"] = req.full_url
+        captured["auth"] = req.get_header("Authorization")
+        captured["body"] = json.loads(req.data.decode())
+        return Resp(b"MP3DATA")
+
+    out = _fetch_fish_mp3("Hello world", api_key="fish-test", reference_id="voice99", opener=fake_opener)
+    assert out == b"MP3DATA"
+    assert captured["url"] == "https://api.fish.audio/v1/tts"
+    assert captured["auth"] == "Bearer fish-test"
+    assert captured["body"]["reference_id"] == "voice99"
+    assert captured["body"]["text"] == "Hello world"
+    assert captured["body"]["format"] == "mp3"
 
 
 def test_apply_base_speed_multiplies_factor():

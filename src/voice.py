@@ -104,12 +104,17 @@ def synthesize(script, voice_name: str, out_dir) -> Path:
 
     raw_files = []
     if use_eleven:
-        model_id = os.environ.get("ELEVENLABS_MODEL_ID", "eleven_flash_v2_5")
-        for i, seg in enumerate(script):
-            dest = out_dir / f"seg-{i:03d}.mp3"
-            dest.write_bytes(_fetch_elevenlabs_mp3(seg.english_text, eleven_key, eleven_voice, model_id))
-            raw_files.append(dest)
-    else:
+        try:
+            model_id = os.environ.get("ELEVENLABS_MODEL_ID") or "eleven_flash_v2_5"
+            for i, seg in enumerate(script):
+                dest = out_dir / f"seg-{i:03d}.mp3"
+                dest.write_bytes(_fetch_elevenlabs_mp3(seg.english_text, eleven_key, eleven_voice, model_id))
+                raw_files.append(dest)
+        except Exception as exc:  # noqa: BLE001 - e.g. 402 on free plan: never lose the video
+            print(f"ElevenLabs failed ({exc}); falling back to edge-tts")
+            use_eleven = False
+            raw_files = []
+    if not use_eleven:
         import edge_tts
 
         async def _save(text, dest):

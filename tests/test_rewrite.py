@@ -67,6 +67,35 @@ def test_rewrite_falls_back_when_gemini_quota_exceeded(monkeypatch):
     assert out[0].english_text == "Fallback provider line."
 
 
+def test_rewrite_chunked_fallback_handles_long_scripts(monkeypatch):
+    import re
+
+    def raising_generate(api_key, prompt, image_paths):
+        raise RuntimeError("429 quota exceeded")
+
+    monkeypatch.setattr(rewrite, "_generate_text", raising_generate)
+
+    import src.critique as critique
+
+    def chunk_provider(prompt):
+        # Fail full-size prompts (simulate truncation), succeed on chunks.
+        times = re.findall(r"\[(\d+\.\d+)-(\d+\.\d+)\]", prompt)
+        if len(times) > 10:
+            return "truncated {"
+        return json.dumps([
+            {"start": float(a), "end": float(b), "english_text": "chunked line"}
+            for a, b in times
+        ])
+
+    monkeypatch.setattr(critique, "build_providers", lambda env=None: [critique.Provider("groq", chunk_provider)])
+    from src.transcribe import Segment
+
+    segs = [Segment(i * 4.0, i * 4.0 + 4.0, f"line {i}") for i in range(25)]
+    out = rewrite_script(segs, frames=[], api_key="k")
+    assert len(out) == 25
+    assert all(s.english_text == "chunked line" for s in out)
+
+
 def test_metadata_title_truncated_to_100(monkeypatch):
     long_title = "x" * 150
     monkeypatch.setattr(

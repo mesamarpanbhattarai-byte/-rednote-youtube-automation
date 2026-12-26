@@ -75,13 +75,46 @@ def _generate_text(api_key: str, prompt: str, image_paths) -> str:
     return response.text
 
 
-def rewrite_script(segments, frames, api_key: str) -> list[ScriptSegment]:
-    prompt = (
+def _rewrite_prompt(segments) -> str:
+    return (
         "Rewrite this Chinese video transcript in English. Keep the same facts, order and meaning, "
         "but use different wording. Each rewritten segment must fit its [start-end] time window and "
         "describe what is visible at that moment. Return ONLY a JSON array: "
         '[{"start": number, "end": number, "english_text": "..."}]\n\n' + _transcript_block(segments)
     )
+
+
+def _fallback_providers() -> list:
+    try:
+        from .critique import build_providers
+
+        return [p for p in build_providers() if p.name != "gemini"]
+    except Exception:
+        return []
+
+
+def _rewrite_chunked(segments, providers, chunk_size: int = 10) -> list[ScriptSegment]:
+    """Rewrite in small chunks: reasoning/free providers truncate full-length scripts."""
+    out: list[ScriptSegment] = []
+    for i in range(0, len(segments), chunk_size):
+        chunk = segments[i:i + chunk_size]
+        parsed = None
+        for provider in providers:
+            try:
+                cand = parse_script_json(provider.call(_rewrite_prompt(chunk)))
+            except Exception:  # noqa: BLE001
+                continue
+            if same_timing(chunk, cand):
+                parsed = cand
+                break
+        if parsed is None:
+            raise RewriteError(f"chunked fallback failed at segment {i}")
+        out.extend(parsed)
+    return out
+
+
+def rewrite_script(segments, frames, api_key: str) -> list[ScriptSegment]:
+    prompt = _rewrite_prompt(segments)
     image_paths = [getattr(f, "path", f) for f in (frames or [])]
     attempts = [(prompt, image_paths), (prompt, [])] if image_paths else [(prompt, [])]
     last_error: Exception | None = None
@@ -120,6 +153,12 @@ def rewrite_script(segments, frames, api_key: str) -> list[ScriptSegment]:
     fallback_text = _fallback_generate(prompt, validator=_valid_script)
     if fallback_text:
         return parse_script_json(fallback_text)
+    providers = _fallback_providers()
+    if providers:
+        try:
+            return _rewrite_chunked(segments, providers)
+        except Exception as exc:  # noqa: BLE001
+            last_error = exc
     raise RewriteError(f"script rewrite failed: {last_error}")
 
 

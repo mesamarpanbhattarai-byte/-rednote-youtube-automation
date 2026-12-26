@@ -60,6 +60,23 @@ def test_openai_chat_sends_browser_user_agent(monkeypatch):
     assert captured["ua"] and "Mozilla" in captured["ua"]
 
 
+def test_openai_chat_none_content_returns_empty_string(monkeypatch):
+    import src.critique as critique
+
+    class Resp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return b'{"choices": [{"message": {"content": null, "reasoning_content": "thinking..."}}]}'
+
+    monkeypatch.setattr(critique.urllib.request, "urlopen", lambda req, timeout=None: Resp())
+    assert critique._openai_chat("k", "https://example.test/v1", "m", "prompt") == ""
+
+
 def test_nvidia_provider_uses_integrate_endpoint(monkeypatch):
     import src.critique as critique
 

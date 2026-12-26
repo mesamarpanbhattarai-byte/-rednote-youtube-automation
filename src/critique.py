@@ -46,7 +46,7 @@ def available_providers(env=None) -> list[str]:
 
 def _openai_chat(api_key: str, base_url: str, model: str, prompt: str) -> str:
     body = json.dumps(
-        {"model": model, "messages": [{"role": "user", "content": prompt}], "temperature": 0.2, "max_tokens": 2500}
+        {"model": model, "messages": [{"role": "user", "content": prompt}], "temperature": 0.2, "max_tokens": 6000}
     ).encode()
     req = urllib.request.Request(
         base_url.rstrip("/") + "/chat/completions",
@@ -60,7 +60,8 @@ def _openai_chat(api_key: str, base_url: str, model: str, prompt: str) -> str:
     )
     with urllib.request.urlopen(req, timeout=120) as resp:
         data = json.loads(resp.read().decode("utf-8", errors="replace"))
-    return data["choices"][0]["message"]["content"]
+    # Reasoning models may return content=None (all tokens spent thinking); treat as empty.
+    return data["choices"][0]["message"].get("content") or ""
 
 
 def build_providers(env=None) -> list[Provider]:

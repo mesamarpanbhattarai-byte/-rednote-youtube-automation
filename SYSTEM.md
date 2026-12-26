@@ -60,6 +60,28 @@ viewer behaviour: what people loved (kept) and where they skipped (fixed).
 - Fish Audio: depends on plan/model (`s2.1-pro-free`/`s3-pro-free` free tiers)
 - ElevenLabs: removed (free API blocked by 402)
 
+## Multi-channel (5-10 channels)
+- Registry: `channels.json` (ids, names, Google project per channel).
+- Queue routing: plain lines go to `main`; prefix `ch2: <url>` or `[shorts] <url>`
+  routes that link to that channel. Unknown/unconfigured channels are skipped
+  with `channel_not_configured` (never crash the run).
+- Secrets per channel: `main` uses `GOOGLE_*` (no suffix); channel `chN` uses
+  `GOOGLE_CLIENT_ID_CHN` / `GOOGLE_CLIENT_SECRET_CHN` / `GOOGLE_REFRESH_TOKEN_CHN`
+  in GitHub Secrets (workflow env pre-wired for CH2-CH5). AI providers
+  (Fish/Gemini/Groq/OpenRouter/NVIDIA/Cleanvoice) are shared across channels.
+- Keeper is global: a source link uploaded on ANY channel is blocked forever
+  on all channels (cross-channel repeat protection). Each keeper entry records
+  its `channel` + YouTube link.
+- Adding a channel (~10 min of clicks, once per channel): sign in with that
+  channel's Google account -> create/select Google Cloud project -> enable
+  YouTube Data API v3 + Analytics API -> OAuth consent (External, add the
+  channel email as test user) -> Desktop OAuth client -> download JSON ->
+  agent runs the local sign-in flow once -> agent adds secrets + registry
+  entry. Use a separate Cloud project per channel for separate API quota
+  (~10k units/day each ≈ 6 uploads/day each).
+- Bottlenecks at scale are quotas/credits (Cleanvoice minutes, Gemini
+  20/day/project, Fish chars, YouTube units), not the channel count.
+
 ## Daily commands
 - Verify system: `python -m src.verifier --out docs/channel-checklist.md`
 - Channel audit once: `python work/channel_audit_run.py --once`

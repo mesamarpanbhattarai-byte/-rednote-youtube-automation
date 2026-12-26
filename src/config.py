@@ -79,3 +79,29 @@ class Settings:
             whisper_model=os.environ.get("WHISPER_MODEL", "base"),
             max_videos_per_run=int(os.environ.get("MAX_VIDEOS_PER_RUN", "1")),
         )
+
+
+class ChannelNotConfigured(RuntimeError):
+    pass
+
+
+def settings_for_channel(base: "Settings", channel: str, env=None) -> "Settings":
+    """Resolve per-channel Google credentials.
+
+    Channel "main" uses the original GOOGLE_* secrets. Any other channel
+    (e.g. "ch2") needs GOOGLE_CLIENT_ID_CH2 / GOOGLE_CLIENT_SECRET_CH2 /
+    GOOGLE_REFRESH_TOKEN_CH2 in the environment (GitHub Secrets in cloud).
+    All other providers (AI voices/critics) stay shared from base.
+    """
+    import dataclasses
+
+    if not channel or channel == "main":
+        return base
+    e = os.environ if env is None else env
+    suffix = channel.upper()
+    cid = e.get(f"GOOGLE_CLIENT_ID_{suffix}")
+    csecret = e.get(f"GOOGLE_CLIENT_SECRET_{suffix}")
+    refresh = e.get(f"GOOGLE_REFRESH_TOKEN_{suffix}")
+    if not (cid and csecret and refresh):
+        raise ChannelNotConfigured(f"channel '{channel}' not configured: missing GOOGLE_*_{suffix} secrets")
+    return dataclasses.replace(base, google_client_id=cid, google_client_secret=csecret, google_refresh_token=refresh)

@@ -1,0 +1,11 @@
+{
+  "channels": [
+    {
+      "id": "main",
+      "name": "SB_Robloxy",
+      "status": "active",
+      "google_project": "youtube-upload-518810",
+      "secrets": "GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / GOOGLE_REFRESH_TOKEN (no suffix)"
+    }
+  ]
+}

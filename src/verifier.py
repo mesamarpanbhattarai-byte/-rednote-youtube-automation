@@ -147,6 +147,28 @@ def run_checks(env=None, keeper_path="links-keeper.json", state_path="state/proc
                 blocked.append(line)
         checks.append(_check("queue duplicates", "warn" if blocked else "pass", f"{len(blocked)} queued link(s) already locked (will be skipped)" if blocked else "no queued link is locked"))
 
+    # Channels registry (multi-channel readiness)
+    chp = Path("channels.json")
+    if chp.exists():
+        try:
+            chans = json.loads(chp.read_text(encoding="utf-8")).get("channels", [])
+            unconfigured = [
+                c.get("id")
+                for c in chans
+                if c.get("id") not in (None, "main") and not effective.get(f"GOOGLE_REFRESH_TOKEN_{str(c.get('id')).upper()}")
+            ]
+            checks.append(
+                _check(
+                    "channels registry",
+                    "pass" if not unconfigured else "warn",
+                    f"{len(chans)} channel(s) registered, all configured" if not unconfigured else f"{len(chans)} channel(s); not configured yet: {unconfigured}",
+                )
+            )
+        except Exception as exc:
+            checks.append(_check("channels registry", "fail", f"invalid channels.json: {exc}"))
+    else:
+        checks.append(_check("channels registry", "warn", "no channels.json (single main channel mode)"))
+
     # ffmpeg + rubberband
     try:
         r = subprocess.run(["ffmpeg", "-hide_banner", "-filters"], capture_output=True, text=True, timeout=60)

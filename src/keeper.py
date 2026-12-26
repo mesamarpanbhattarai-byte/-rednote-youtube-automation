@@ -35,13 +35,14 @@ class Keeper:
     def _key(self, url_or_note_id: str) -> str:
         return url_or_note_id if "://" not in url_or_note_id else canonical_id(url_or_note_id)
 
-    def _entry(self, url: str) -> dict:
+    def _entry(self, url: str, channel: str = "main") -> dict:
         key = self._key(url)
-        return self.data["links"].setdefault(
+        e = self.data["links"].setdefault(
             key,
             {
                 "source_url": url,
                 "note_id": key,
+                "channel": channel,
                 "status": "provided",
                 "youtube_id": None,
                 "youtube_url": None,
@@ -50,9 +51,14 @@ class Keeper:
                 "updated_at": _now(),
             },
         )
+        e.setdefault("channel", "main")
+        return e
 
     def get(self, url_or_note_id: str) -> dict | None:
-        return self.data["links"].get(self._key(url_or_note_id))
+        e = self.data["links"].get(self._key(url_or_note_id))
+        if e is not None:
+            e.setdefault("channel", "main")
+        return e
 
     def is_known(self, url_or_note_id: str) -> bool:
         return self.get(url_or_note_id) is not None
@@ -61,8 +67,8 @@ class Keeper:
         e = self.get(url_or_note_id)
         return bool(e and e.get("status") in BLOCKING)
 
-    def add_provided(self, url: str) -> dict:
-        e = self._entry(url)
+    def add_provided(self, url: str, channel: str = "main") -> dict:
+        e = self._entry(url, channel=channel)
         e["updated_at"] = _now()
         self.save()
         return e
@@ -103,8 +109,8 @@ class Keeper:
         self.save()
         return e
 
-    def record_upload(self, url: str, youtube_id: str, title: str | None = None) -> dict:
-        e = self._entry(url)
+    def record_upload(self, url: str, youtube_id: str, title: str | None = None, channel: str = "main") -> dict:
+        e = self._entry(url, channel=channel)
         e["status"] = "uploaded"
         e["youtube_id"] = youtube_id
         e["youtube_url"] = f"https://www.youtube.com/watch?v={youtube_id}"
@@ -125,9 +131,9 @@ class Keeper:
         if youtube_id and self.is_youtube_known(youtube_id):
             raise RuntimeError(f"already uploaded (duplicate YouTube ID): {youtube_id}")
 
-    def record_everywhere(self, url: str, youtube_id: str, title: str | None = None, state_path="state/processed.json") -> dict:
+    def record_everywhere(self, url: str, youtube_id: str, title: str | None = None, state_path="state/processed.json", channel: str = "main") -> dict:
         """Record an upload in BOTH the keeper and the pipeline state list."""
-        entry = self.record_upload(url, youtube_id, title=title)
+        entry = self.record_upload(url, youtube_id, title=title, channel=channel)
         State(path=state_path).record_success(entry["note_id"], youtube_id)
         return entry
 

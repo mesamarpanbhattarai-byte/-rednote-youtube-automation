@@ -63,7 +63,7 @@ def upload_video(path, metadata, creds=None, service=None) -> str:
     return video_id
 
 
-def upload_and_register(video_path, metadata, source_url, keeper, state_path="state/processed.json", creds=None, service=None) -> str:
+def upload_and_register(video_path, metadata, source_url, keeper, state_path="state/processed.json", creds=None, service=None, channel: str = "main") -> str:
     """Upload once, then lock the source link in keeper + state forever.
 
     Raises before uploading if the source was already handled (uploaded /
@@ -71,5 +71,5 @@ def upload_and_register(video_path, metadata, source_url, keeper, state_path="st
     """
     keeper.assert_upload_allowed(source_url)
     video_id = upload_video(video_path, metadata, creds=creds, service=service)
-    keeper.record_everywhere(source_url, video_id, title=metadata.title, state_path=state_path)
+    keeper.record_everywhere(source_url, video_id, title=metadata.title, state_path=state_path, channel=channel)
     return video_id

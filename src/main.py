@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
-from .config import ConfigError, Settings
+from .config import ChannelNotConfigured, ConfigError, Settings, settings_for_channel
 from .queue import State, load_queue
 
 
@@ -118,9 +118,16 @@ def run_queue(items, settings: Settings, state: State, workdir, deps: Deps | Non
             continue
         if item.note_id in state.data and not state.should_retry(item.note_id):
             continue
+        try:
+            item_settings = settings_for_channel(settings, getattr(item, "channel", "main"))
+        except ChannelNotConfigured as exc:
+            print(f"[{item.note_id}] skipped: {exc}")
+            state.record_failure(item.note_id, "channel_not_configured")
+            outcomes.append(Outcome(status="failed", reason="channel_not_configured"))
+            continue
         if keeper is not None:
-            keeper.add_provided(item.url)
-        outcome = process_one(item, settings, state, workdir, deps=deps, dry_run=dry_run, keeper=keeper)
+            keeper.add_provided(item.url, channel=getattr(item, "channel", "main"))
+        outcome = process_one(item, item_settings, state, workdir, deps=deps, dry_run=dry_run, keeper=keeper)
         print(f"[{item.note_id}] {outcome.status} {outcome.reason} {outcome.youtube_id or ''}".strip())
         outcomes.append(outcome)
         if outcome.status in ("uploaded", "rendered"):
@@ -187,7 +194,7 @@ def process_one(item, settings: Settings, state: State, workdir, deps: Deps | No
         state.record_success(item.note_id, youtube_id)
         if keeper is not None:
             try:
-                keeper.record_upload(item.url, youtube_id, title=metadata.title)
+                keeper.record_upload(item.url, youtube_id, title=metadata.title, channel=getattr(item, "channel", "main"))
             except Exception as exc:  # noqa: BLE001 - keeper is a registry, never block the video
                 print(f"[{item.note_id}] keeper record failed: {exc}")
         _save_artifacts(base_dir, item.note_id, rendered, script, metadata, youtube_id)

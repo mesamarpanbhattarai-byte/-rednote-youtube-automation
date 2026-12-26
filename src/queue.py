@@ -33,6 +33,7 @@ class QueueItem:
     url: str
     note_id: str
     raw_line: str
+    channel: str = "main"
 
 
 def load_queue(path) -> list[QueueItem]:
@@ -41,10 +42,16 @@ def load_queue(path) -> list[QueueItem]:
         stripped = line.strip()
         if not stripped or stripped.startswith("#"):
             continue
+        # Optional channel routing: "ch2: <url>" or "[shorts] <url>" (default main).
+        channel = "main"
+        m = re.match(r"^\[([A-Za-z0-9_-]+)\]\s+(.+)$", stripped) or re.match(r"^(ch\d+[a-z]*):\s+(.+)$", stripped)
+        if m:
+            channel = m.group(1).lower()
+            stripped = m.group(2).strip()
         url = extract_url(stripped)
         if url is None:
             continue
-        items.append(QueueItem(url=url, note_id=canonical_id(url), raw_line=line))
+        items.append(QueueItem(url=url, note_id=canonical_id(url), raw_line=line, channel=channel))
     return items
 
 

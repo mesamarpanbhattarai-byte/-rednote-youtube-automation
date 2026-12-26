@@ -117,12 +117,22 @@ _CRITIC_INSTRUCTIONS = (
 
 
 def _run_critics(prompt: str, providers: list[Provider]) -> dict:
+    import time
+
     critiques = []
     for p in providers or []:
-        try:
-            critiques.append(parse_critique_json(p.call(prompt), p.name))
-        except Exception as exc:  # noqa: BLE001 - a dead critic must not block the pipeline
-            print(f"critic {p.name} failed: {exc}")
+        last_exc = None
+        for attempt in range(2):  # one retry: free APIs often 504/timeout transiently
+            try:
+                critiques.append(parse_critique_json(p.call(prompt), p.name))
+                last_exc = None
+                break
+            except Exception as exc:  # noqa: BLE001 - a dead critic must not block the pipeline
+                last_exc = exc
+                if attempt == 0:
+                    time.sleep(3)
+        if last_exc is not None:
+            print(f"critic {p.name} failed after retry: {last_exc}")
     return aggregate(critiques)
 
 

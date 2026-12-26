@@ -55,6 +55,10 @@ def test_rewrite_falls_back_to_text_only(monkeypatch):
 
 def test_rewrite_empty_script_raises(monkeypatch):
     monkeypatch.setattr(rewrite, "_generate_text", lambda *a, **k: "[]")
+    # Hermetic: no fallback providers regardless of ambient env keys/order.
+    import src.critique as critique
+
+    monkeypatch.setattr(critique, "build_providers", lambda env=None: [])
     from src.transcribe import Segment
 
     with pytest.raises(RewriteError):

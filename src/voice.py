@@ -89,28 +89,6 @@ def _has_rubberband() -> bool:
         return False
 
 
-def _fetch_elevenlabs_mp3(text: str, api_key: str, voice_id: str, model_id: str, opener=None) -> bytes:
-    import urllib.request
-    import json as _json
-
-    body = _json.dumps(
-        {
-            "text": text,
-            "model_id": model_id,
-            "voice_settings": {"stability": 0.5, "similarity_boost": 0.75},
-        }
-    ).encode()
-    req = urllib.request.Request(
-        f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}",
-        data=body,
-        method="POST",
-        headers={"xi-api-key": api_key, "Content-Type": "application/json", "Accept": "audio/mpeg"},
-    )
-    opener = opener or urllib.request.urlopen
-    with opener(req, timeout=180) as resp:
-        return resp.read()
-
-
 def _make_cleanvoice_client(api_key: str):
     from cleanvoice import Cleanvoice
 
@@ -168,23 +146,56 @@ def maybe_refine_voiceover(audio_path, api_key=None) -> Path:
         return Path(audio_path)
 
 
-def _fetch_fish_mp3(text: str, api_key: str, reference_id: str, opener=None, model: str | None = None) -> bytes:
-    """Fish Audio TTS: POST /v1/tts with Bearer key + voice reference_id -> MP3 bytes."""
+def _fish_chunks(text: str, limit: int = 450) -> list[str]:
+    """Split text into <=limit-char chunks at word boundaries (Fish Audio free
+    requests are limited to ~500 characters)."""
+    words = text.split()
+    if not words:
+        return [text]
+    chunks: list[str] = []
+    cur = ""
+    for w in words:
+        while len(w) > limit:  # single over-long word: hard split
+            if cur:
+                chunks.append(cur)
+                cur = ""
+            chunks.append(w[:limit])
+            w = w[limit:]
+        nxt = f"{cur} {w}".strip()
+        if len(nxt) > limit and cur:
+            chunks.append(cur)
+            cur = w
+        else:
+            cur = nxt
+    if cur:
+        chunks.append(cur)
+    return chunks
+
+
+def _fetch_fish_mp3_once(text: str, api_key: str, reference_id: str, opener=None, model: str | None = None) -> bytes:
+    """One Fish Audio TTS call: POST /v1/tts, model selection via `model` HEADER."""
     import urllib.request
     import json as _json
 
     payload = {"text": text, "reference_id": reference_id, "format": "mp3", "mp3_bitrate": 128, "normalize": True}
+    headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
     if model:
-        payload["model"] = model
+        headers["model"] = model
     req = urllib.request.Request(
         "https://api.fish.audio/v1/tts",
         data=_json.dumps(payload).encode(),
         method="POST",
-        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+        headers=headers,
     )
     opener = opener or urllib.request.urlopen
     with opener(req, timeout=180) as resp:
         return resp.read()
+
+
+def _fetch_fish_mp3(text: str, api_key: str, reference_id: str, opener=None, model: str | None = None) -> bytes:
+    """Fish Audio TTS in <=450-char parts, merged (MP3 frames concatenated)."""
+    parts = [_fetch_fish_mp3_once(c, api_key, reference_id, opener=opener, model=model) for c in _fish_chunks(text)]
+    return b"".join(parts)
 
 
 def _probe_duration(path) -> float:
@@ -202,37 +213,28 @@ def synthesize(script, voice_name: str, out_dir) -> Path:
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    eleven_key = os.environ.get("ELEVENLABS_API_KEY", "")
-    eleven_voice = os.environ.get("ELEVENLABS_VOICE_ID", "")
-    use_eleven = bool(eleven_key and eleven_voice)
     fish_key = os.environ.get("FISH_API_KEY", "")
     fish_voice = os.environ.get("FISH_VOICE_ID", "")
     use_fish = bool(fish_key and fish_voice)
-    provider = "fish" if use_fish else ("eleven" if use_eleven else "edge")
-    if eleven_key and not eleven_voice and not use_fish:
-        print("ELEVENLABS_API_KEY set but ELEVENLABS_VOICE_ID missing; falling back to edge-tts")
+    provider = "fish" if use_fish else "edge"
+    # Pitch/speed from env vars (GitHub variables); plain 1.0 unless creator sets the viral recipe.
     pitch_env = os.environ.get("TTS_PITCH_FACTOR", "")
-    # Viral Roblox narration recipe: deep voice sped up (~1.3x) and pitched up (~1.36x).
-    pitch = float(pitch_env) if pitch_env else (1.36 if use_eleven else 1.0)
+    pitch = float(pitch_env) if pitch_env else 1.0
     speed_env = os.environ.get("TTS_SPEED_FACTOR", "")
-    base_speed = float(speed_env) if speed_env else (1.3 if use_eleven else 1.0)
+    base_speed = float(speed_env) if speed_env else 1.0
     if pitch != 1.0 and not _has_rubberband():
         print(f"rubberband filter unavailable; skipping pitch shift ({pitch})")
         pitch = 1.0
 
     raw_files = []
-    if provider in ("fish", "eleven"):
+    if provider == "fish":
         try:
             for i, seg in enumerate(script):
                 dest = out_dir / f"seg-{i:03d}.mp3"
-                if provider == "fish":
-                    dest.write_bytes(_fetch_fish_mp3(seg.english_text, fish_key, fish_voice, model=os.environ.get("FISH_MODEL") or None))
-                else:
-                    model_id = os.environ.get("ELEVENLABS_MODEL_ID") or "eleven_flash_v2_5"
-                    dest.write_bytes(_fetch_elevenlabs_mp3(seg.english_text, eleven_key, eleven_voice, model_id))
+                dest.write_bytes(_fetch_fish_mp3(seg.english_text, fish_key, fish_voice, model=os.environ.get("FISH_MODEL") or None))
                 raw_files.append(dest)
-        except Exception as exc:  # noqa: BLE001 - e.g. 402 on free plan: never lose the video
-            print(f"{provider} TTS failed ({exc}); falling back to edge-tts")
+        except Exception as exc:  # noqa: BLE001 - e.g. insufficient credit: never lose the video
+            print(f"Fish Audio failed ({exc}); falling back to edge-tts")
             provider = "edge"
             raw_files = []
     if provider == "edge":

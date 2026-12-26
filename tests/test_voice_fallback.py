@@ -5,15 +5,18 @@ import src.voice as voice
 from src.rewrite import ScriptSegment
 
 
-def test_elevenlabs_failure_falls_back_to_edge_tts(tmp_path, monkeypatch):
-    monkeypatch.setenv("ELEVENLABS_API_KEY", "sk_test")
-    monkeypatch.setenv("ELEVENLABS_VOICE_ID", "some-voice")
+def test_fish_failure_falls_back_to_edge_tts(tmp_path, monkeypatch):
+    monkeypatch.setenv("FISH_API_KEY", "fish_test")
+    monkeypatch.setenv("FISH_VOICE_ID", "some-voice")
     monkeypatch.delenv("TTS_PITCH_FACTOR", raising=False)
+    monkeypatch.delenv("TTS_SPEED_FACTOR", raising=False)
+    monkeypatch.delenv("CLEANVOICE_API_KEY", raising=False)
+    monkeypatch.delenv("FISH_MODEL", raising=False)
 
     def boom(*a, **k):
-        raise RuntimeError("402 payment required")
+        raise RuntimeError("402 insufficient credit")
 
-    monkeypatch.setattr(voice, "_fetch_elevenlabs_mp3", boom)
+    monkeypatch.setattr(voice, "_fetch_fish_mp3", boom)
     monkeypatch.setattr(voice, "_has_rubberband", lambda: False)
 
     used = {}

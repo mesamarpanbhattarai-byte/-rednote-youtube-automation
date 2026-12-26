@@ -81,13 +81,16 @@ Output MP4s land in `work/<note-id>/`.
   genuinely failed videos are marked failed (not uploaded silent).
 - Videos are processed on the runner and never stored in git.
 
-## Voice: ElevenLabs (optional) + pitch
-- If `ELEVENLABS_API_KEY` **and** `ELEVENLABS_VOICE_ID` are set, narration uses the
-  ElevenLabs API (`ELEVENLABS_MODEL_ID`, default `eleven_flash_v2_5`); otherwise the
-  free edge-tts voice (`TTS_VOICE`) is used. Note ElevenLabs free tier character
-  limits apply per month.
-- Pitch: `TTS_PITCH_FACTOR` (default `1.12` on ElevenLabs, `1.0` on edge-tts) shifts
-  pitch up via ffmpeg `rubberband` without changing timing. Set `1.0` to disable.
+## Voice: Fish Audio (optional) + pitch/speed
+- If `FISH_API_KEY` **and** `FISH_VOICE_ID` are set, narration uses the Fish Audio
+  API (`POST /v1/tts`, voice via `reference_id`, model via the `model` header,
+  e.g. `s2.1-pro-free`); long lines are split into ≤450-char parts and merged.
+  Otherwise the free edge-tts voice (`TTS_VOICE`) is used. Any Fish failure falls
+  back to edge-tts automatically.
+- Pitch: `TTS_PITCH_FACTOR` (default `1.0` plain) shifts pitch via ffmpeg
+  `rubberband`; speed: `TTS_SPEED_FACTOR` (default `1.0`) base pace multiplier
+  applied before per-segment sync fitting. The viral Roblox recipe is pitch
+  `1.36` + speed `1.3` — set the GitHub variables to use it.
 
 ## Critic panel (before upload)
 Before recording the voice, free AI critics review the rewritten script against the

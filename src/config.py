@@ -27,9 +27,6 @@ class Settings:
     freellm_api_key: str | None = None
     freellm_base_url: str = ""
     freellm_model: str = ""
-    elevenlabs_api_key: str | None = None
-    elevenlabs_voice_id: str = ""
-    elevenlabs_model_id: str = "eleven_flash_v2_5"
     pitch_factor: float = 1.0
     speed_factor: float = 1.0
     cleanvoice_api_key: str | None = None
@@ -72,9 +69,6 @@ class Settings:
             freellm_api_key=os.environ.get("FREE_LLM_API_KEY") or None,
             freellm_base_url=os.environ.get("FREE_LLM_BASE_URL", ""),
             freellm_model=os.environ.get("FREE_LLM_MODEL", ""),
-            elevenlabs_api_key=os.environ.get("ELEVENLABS_API_KEY") or None,
-            elevenlabs_voice_id=os.environ.get("ELEVENLABS_VOICE_ID", ""),
-            elevenlabs_model_id=os.environ.get("ELEVENLABS_MODEL_ID", "eleven_flash_v2_5"),
             pitch_factor=float(os.environ.get("TTS_PITCH_FACTOR", "1.0")),
             speed_factor=float(os.environ.get("TTS_SPEED_FACTOR", "1.0")),
             cleanvoice_api_key=os.environ.get("CLEANVOICE_API_KEY") or None,

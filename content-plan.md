@@ -4,10 +4,10 @@
 
 | Style | Videos | Avg views | Avg CTR | Avg retention | Score |
 |---|---|---|---|---|---|
-| roblox | 0 | 0 | 0.0% | 0% | 15 |
 | girls | 0 | 0 | 0.0% | 0% | 15 |
 | funny | 0 | 0 | 0.0% | 0% | 15 |
-| other | 1 | 0 | 0.0% | 0% | 0 |
+| other | 0 | 0 | 0.0% | 0% | 15 |
+| roblox | 1 | 0 | 0.0% | 0% | 0 |
 
 **Best upload window (from your data): around 10:00** — hour 10:00 leads with 0 total views in sample; publish test uploads in the top window and compare CTR/AVD vs other slots
 
@@ -118,37 +118,37 @@ Follow the checklist above, get the first impressions flowing, and you’ll have
 
 ## Next slots
 
-### Slot 1 — roblox (post ~10:00)
-- Topic: POV: I ran my school for one day and made chaos rules
-- Format: 60s vertical animated story, hook in first 5s, pattern interrupt every 15-20s
-- Queue line: `[roblox] <rednote-link>`
-
-### Slot 2 — roblox (post ~10:00)
-- Topic: I built a game inside the game and everything broke
-- Format: 60s vertical animated story, hook in first 5s, pattern interrupt every 15-20s
-- Queue line: `[roblox] <rednote-link>`
-
-### Slot 3 — roblox (post ~10:00)
-- Topic: 24 hours with the worst job in Bloxburg-style city
-- Format: 60s vertical animated story, hook in first 5s, pattern interrupt every 15-20s
-- Queue line: `[roblox] <rednote-link>`
-
-### Slot 4 — girls (post ~10:00)
+### Slot 1 — girls (post ~10:00)
 - Topic: Aesthetic cafe morning routine story (animated)
 - Format: 60s vertical animated story, hook in first 5s, pattern interrupt every 15-20s
 - Queue line: `[girls] <rednote-link>`
 
-### Slot 5 — girls (post ~10:00)
+### Slot 2 — girls (post ~10:00)
 - Topic: Best-friend surprise gift twist story
 - Format: 60s vertical animated story, hook in first 5s, pattern interrupt every 15-20s
 - Queue line: `[girls] <rednote-link>`
 
-### Slot 6 — funny (post ~10:00)
+### Slot 3 — girls (post ~10:00)
+- Topic: Dream bedroom makeover with a secret room
+- Format: 60s vertical animated story, hook in first 5s, pattern interrupt every 15-20s
+- Queue line: `[girls] <rednote-link>`
+
+### Slot 4 — funny (post ~10:00)
 - Topic: Expectation vs reality: first day at a new school
 - Format: 60s vertical animated story, hook in first 5s, pattern interrupt every 15-20s
 - Queue line: `[funny] <rednote-link>`
 
-### Slot 7 — other (post ~10:00)
+### Slot 5 — funny (post ~10:00)
+- Topic: My cat attended my online class instead of me
+- Format: 60s vertical animated story, hook in first 5s, pattern interrupt every 15-20s
+- Queue line: `[funny] <rednote-link>`
+
+### Slot 6 — other (post ~10:00)
 - Topic: What if gravity switched off for 60 seconds?
 - Format: 60s vertical animated story, hook in first 5s, pattern interrupt every 15-20s
 - Queue line: `[other] <rednote-link>`
+
+### Slot 7 — roblox (post ~10:00)
+- Topic: POV: I ran my school for one day and made chaos rules
+- Format: 60s vertical animated story, hook in first 5s, pattern interrupt every 15-20s
+- Queue line: `[roblox] <rednote-link>`

@@ -47,6 +47,8 @@ jobs:
           TTS_PITCH_FACTOR: ${{ vars.TTS_PITCH_FACTOR }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          NVIDIA_MODEL: ${{ vars.NVIDIA_MODEL }}
           FREE_LLM_API_KEY: ${{ secrets.FREE_LLM_API_KEY }}
           FREE_LLM_BASE_URL: ${{ vars.FREE_LLM_BASE_URL }}
           FREE_LLM_MODEL: ${{ vars.FREE_LLM_MODEL }}

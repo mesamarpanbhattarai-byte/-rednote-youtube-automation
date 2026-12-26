@@ -34,6 +34,25 @@ def test_available_providers_only_present_keys():
     assert names == ["gemini"]
 
 
+def test_nvidia_provider_uses_integrate_endpoint(monkeypatch):
+    import src.critique as critique
+
+    captured = {}
+
+    def fake_chat(api_key, base_url, model, prompt):
+        captured.update(key=api_key, base=base_url, model=model)
+        return '{"score": 88, "good": [], "bad": [], "fix": []}'
+
+    monkeypatch.setattr(critique, "_openai_chat", fake_chat)
+    providers = critique.build_providers({"NVIDIA_API_KEY": "nvapi-test"})
+    assert [p.name for p in providers] == ["nvidia"]
+    providers[0].call("prompt")
+    assert captured["base"] == "https://integrate.api.nvidia.com/v1"
+    assert captured["model"] == "nvidia/nemotron-3.5-lightning-30b-a3b"
+    assert captured["key"] == "nvapi-test"
+    assert "nvidia" in critique.available_providers({"NVIDIA_API_KEY": "x"})
+
+
 def test_critique_script_skips_failing_provider():
     def ok(prompt):
         return json.dumps({"score": 90, "good": ["g"], "bad": [], "fix": []})

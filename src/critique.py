@@ -37,6 +37,8 @@ def available_providers(env=None) -> list[str]:
         names.append("groq")
     if e.get("OPENROUTER_API_KEY"):
         names.append("openrouter")
+    if e.get("NVIDIA_API_KEY"):
+        names.append("nvidia")
     if e.get("FREE_LLM_API_KEY"):
         names.append("freellm")
     return names
@@ -44,7 +46,7 @@ def available_providers(env=None) -> list[str]:
 
 def _openai_chat(api_key: str, base_url: str, model: str, prompt: str) -> str:
     body = json.dumps(
-        {"model": model, "messages": [{"role": "user", "content": prompt}], "temperature": 0.2}
+        {"model": model, "messages": [{"role": "user", "content": prompt}], "temperature": 0.2, "max_tokens": 2500}
     ).encode()
     req = urllib.request.Request(
         base_url.rstrip("/") + "/chat/completions",
@@ -77,6 +79,10 @@ def build_providers(env=None) -> list[Provider]:
         key = e["OPENROUTER_API_KEY"]
         model = e.get("OPENROUTER_MODEL", "openrouter/free")
         providers.append(Provider("openrouter", lambda p, _k=key, _m=model: _openai_chat(_k, "https://openrouter.ai/api/v1", _m, p)))
+    if e.get("NVIDIA_API_KEY"):
+        key = e["NVIDIA_API_KEY"]
+        model = e.get("NVIDIA_MODEL", "nvidia/nemotron-3.5-lightning-30b-a3b")
+        providers.append(Provider("nvidia", lambda p, _k=key, _m=model: _openai_chat(_k, "https://integrate.api.nvidia.com/v1", _m, p)))
     if e.get("FREE_LLM_API_KEY") and e.get("FREE_LLM_MODEL"):
         key = e["FREE_LLM_API_KEY"]
         base = e.get("FREE_LLM_BASE_URL", "https://api.freellm.example/v1")
@@ -160,6 +166,8 @@ def _providers_from_settings(settings) -> list[Provider]:
         "GEMINI_API_KEY": getattr(settings, "gemini_api_key", "") or None,
         "GROQ_API_KEY": getattr(settings, "groq_api_key", "") or None,
         "OPENROUTER_API_KEY": getattr(settings, "openrouter_api_key", "") or None,
+        "NVIDIA_API_KEY": getattr(settings, "nvidia_api_key", "") or None,
+        "NVIDIA_MODEL": getattr(settings, "nvidia_model", "") or None,
         "FREE_LLM_API_KEY": getattr(settings, "freellm_api_key", "") or None,
         "FREE_LLM_BASE_URL": getattr(settings, "freellm_base_url", "") or None,
         "FREE_LLM_MODEL": getattr(settings, "freellm_model", "") or None,

@@ -82,6 +82,19 @@ viewer behaviour: what people loved (kept) and where they skipped (fixed).
 - Bottlenecks at scale are quotas/credits (Cleanvoice minutes, Gemini
   20/day/project, Fish chars, YouTube units), not the channel count.
 
+## Content styles & planner
+- Styles: `roblox`, `girls`, `funny`, `other`. Tag queue lines with `[style]`
+  (optionally combined with channel routing: `[funny] ch2: <url>`).
+  Style is stored on the keeper entry and attributed in channel audits.
+- `python -m src.planner --out content-plan.md` scores each style from real
+  audit data (views log-scale + retention + CTR; untried styles get an
+  exploration bonus), picks the best upload window from publish-hour data,
+  and writes a dated slot plan (style, topic idea, format, queue line).
+  The plan weights the winning style most but keeps testing the others.
+- `audience-brief.md` (from retention analysis) is injected into rewrite and
+  research prompts, so loved beats are repeated and skip points are fixed
+  in the next video automatically.
+
 ## Daily commands
 - Verify system: `python -m src.verifier --out docs/channel-checklist.md`
 - Channel audit once: `python work/channel_audit_run.py --once`

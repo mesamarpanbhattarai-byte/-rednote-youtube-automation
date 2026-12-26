@@ -81,6 +81,19 @@ def _generate_text(api_key: str, prompt: str, image_paths) -> str:
 
 
 def _rewrite_prompt(segments) -> str:
+    prompt = _rewrite_prompt_base(segments)
+    try:
+        from .audience import load_brief
+
+        brief = load_brief()
+    except Exception:
+        brief = ""
+    if brief:
+        prompt += "\n\nAUDIENCE BRIEF FROM REAL VIEWER DATA (obey this):\n" + brief[:4000]
+    return prompt
+
+
+def _rewrite_prompt_base(segments) -> str:
     return (
         "Rewrite this Chinese video transcript in English. Keep the same facts, order and meaning, "
         "but use different wording. Use natural American English with modern American slang, humor "

@@ -1,0 +1,68 @@
+# System Map — RedNote → YouTube Automation
+
+## Pipeline (per video, preview-first in development)
+```
+RedNote link (queue.txt / keeper)
+  -> download (rednote-api -> yt-dlp -> gallery-dl)
+  -> transcribe (Whisper) + frames
+  -> rewrite (Gemini vision, word-budgeted; chunked fallback via Groq/OpenRouter/NVIDIA/FreeLLM/OrcaRouter)
+  -> strict critic panel (script vs real transcript; avg < 85 -> revise once)
+  -> research metadata (every AI proposes title/description/tags/hashtags
+     from official YouTube principles; synthesize best; critics attack it)
+  -> voice (Fish Audio "In This Town" raw | edge-tts fallback; continuous
+     paragraph chunks anchored to timestamps; pitch/speed vars in GitHub)
+  -> Cleanvoice polish (studio_sound + normalize, no cuts)
+  -> zoom-crop grade (presets/grade.txt) + background-music bed (optional)
+  -> USER VERIFIES PREVIEW  (nothing uploads before this)
+  -> upload (YouTube Data API, synthetic-media disclosure ON)
+  -> Keeper + State lock (never repeats)
+```
+
+## Repeat protection (3 locks)
+1. `links-keeper.json` — every provided link registered; statuses
+   provided/previewed/verified/uploaded/private/removed; blocked =
+   verified/uploaded/private/removed. Checked before processing/uploading.
+2. `state/processed.json` — pipeline done-list, written together with keeper
+   on every upload (`record_everywhere`).
+3. Duplicate YouTube-ID detection in keeper.
+Cloud workflow commits both files back after every run.
+
+## Audience feedback loop
+`work/channel_audit_run.py` (needs analytics-scope token, see below) fetches
+retention curves + metrics for uploaded videos, finds drop-off timestamps,
+maps them to script lines, writes `audience-brief.md`. Rewrite/research
+prompts auto-include that brief, so the next video is made from real
+viewer behaviour: what people loved (kept) and where they skipped (fixed).
+`--watch 24` snapshots hourly for 24h: view velocity + stuck detection.
+
+## Known glitches & mitigations (learned the hard way)
+| Glitch | Mitigation |
+|---|---|
+| Gemini free quota 20 req/day/model (429) | Fallback providers for rewrite/metadata; critics degrade gracefully |
+| ElevenLabs free API 402 (library voices) | Removed; Fish Audio is the voice provider |
+| Fish limits: ~450 char/request-ish, model must be `model` HEADER | 450-char chunking + merge in code; default `s3-pro-free` |
+| Groq Cloudflare 403 (error 1010) | Browser User-Agent header in `_openai_chat` |
+| OrcaRouter free lock (account age) / 402 credits | Provider coded+ready; fails soft until unlocked |
+| FreeLLM app is localhost-only Windows app | Local runs only; cloud cannot reach it (not Vercel-deployable) |
+| Local upload connection resets (WinError 10054) | Resumable chunk retries; curl fallback path; GitHub-hosted uploads unaffected |
+| Cleanvoice credits burn per regeneration | Cache voice stages; reuse files when script unchanged |
+| Mono/stereo concat duration inflation | All voice parts mono 48kHz; concat-verify duration |
+| Sentence-end cutting from trimming | Fit speeds (<=1.5x) + uses following gap; anchored concat |
+| Per-line dead-air gaps | Continuous paragraph chunks (voice.py chunking) |
+| Testing-mode OAuth refresh tokens expire ~7 days | Re-run local auth flow (~2 min) when uploads fail with auth errors; or Publish app in consent Audience |
+| DNS/network hiccups on this PC | Safe to retry; caches resume per stage |
+| ffmpeg rubberband missing | Pitch step skipped with warning; verify with `python -m src.verifier` |
+
+## Budgets (rough, check live balances in verifier)
+- YouTube Data API: ~10k units/day, one upload ≈ 1600 units (~6/day)
+- Gemini free: 20 generate requests/day per model
+- Cleanvoice: credits ≈ minutes of audio (check `python -m src.verifier`)
+- Fish Audio: depends on plan/model (`s2.1-pro-free`/`s3-pro-free` free tiers)
+- ElevenLabs: removed (free API blocked by 402)
+
+## Daily commands
+- Verify system: `python -m src.verifier --out docs/channel-checklist.md`
+- Channel audit once: `python work/channel_audit_run.py --once`
+- Channel audit 24h watch: `python work/channel_audit_run.py --watch 24`
+- Get analytics token: `python work/get_analytics_token.py` (browser approve once)
+- Keeper: `python -m src.keeper list|add|preview|verify|uploaded|private|removed|check <url>`

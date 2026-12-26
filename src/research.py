@@ -70,7 +70,7 @@ def parse_proposal_json(text: str, provider: str | None = None) -> Proposal:
 
 def build_research_prompt(script_text: str) -> str:
     principles = "\n".join(f"- {p}" for p in OFFICIAL_PRINCIPLES)
-    return (
+    prompt = (
         "You are a YouTube growth researcher. Propose optimal metadata for this video script.\n"
         f"OFFICIAL YOUTUBE PRINCIPLES:\n{principles}\n\n"
         "Rules:\n"
@@ -84,6 +84,15 @@ def build_research_prompt(script_text: str) -> str:
         "Return ONLY JSON: {\"title\": \"...\", \"description\": \"...\", \"tags\": [\"...\"] , \"hashtags\": [\"...\"]}\n\n"
         f"SCRIPT:\n{script_text}"
     )
+    try:
+        from .audience import load_brief
+
+        brief = load_brief()
+    except Exception:
+        brief = ""
+    if brief:
+        prompt += "\n\nAUDIENCE BRIEF FROM REAL VIEWER DATA (use these retention lessons):\n" + brief[:3000]
+    return prompt
 
 
 def _build_metadata(proposal: Proposal, fallback_title: str = "Untitled video"):

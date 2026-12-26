@@ -1,4 +1,4 @@
 # One RedNote link per line. Short links, full URLs and pasted share text all work.
 # Lines starting with # are ignored.
 # Example: paste a Xiaohongshu share link below this line
-http://xhslink.com/o/ASGUrFfnRI2
+# (finished links are removed from here; the keeper locks them forever)

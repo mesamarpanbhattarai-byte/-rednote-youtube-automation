@@ -34,6 +34,32 @@ def test_available_providers_only_present_keys():
     assert names == ["gemini"]
 
 
+def test_openai_chat_sends_browser_user_agent(monkeypatch):
+    # Groq sits behind Cloudflare (error 1010) which blocks Python-urllib fingerprints.
+    import src.critique as critique
+
+    captured = {}
+
+    class Resp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return b'{"choices": [{"message": {"content": "hi"}}]}'
+
+    def fake_urlopen(req, timeout=None):
+        captured["ua"] = req.get_header("User-agent")
+        return Resp()
+
+    monkeypatch.setattr(critique.urllib.request, "urlopen", fake_urlopen)
+    out = critique._openai_chat("k", "https://example.test/v1", "m", "prompt")
+    assert out == "hi"
+    assert captured["ua"] and "Mozilla" in captured["ua"]
+
+
 def test_nvidia_provider_uses_integrate_endpoint(monkeypatch):
     import src.critique as critique
 

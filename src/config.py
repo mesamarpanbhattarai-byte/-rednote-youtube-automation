@@ -16,7 +16,7 @@ class Settings:
     rednote_api_base: str = "https://rednote-api-nzkldq.fly.dev"
     gemini_model: str = "gemini-flash-latest"
     groq_api_key: str | None = None
-    groq_model: str = "llama-3.3-70b-versatile"
+    groq_model: str = "openai/gpt-oss-120b"
     openrouter_api_key: str | None = None
     openrouter_model: str = "openrouter/free"
     nvidia_api_key: str | None = None
@@ -54,7 +54,7 @@ class Settings:
             rednote_api_base=os.environ.get("REDNOTE_API_BASE", "https://rednote-api-nzkldq.fly.dev"),
             gemini_model=os.environ.get("GEMINI_MODEL", "gemini-flash-latest"),
             groq_api_key=os.environ.get("GROQ_API_KEY") or None,
-            groq_model=os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile"),
+            groq_model=os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b"),
             openrouter_api_key=os.environ.get("OPENROUTER_API_KEY") or None,
             openrouter_model=os.environ.get("OPENROUTER_MODEL", "openrouter/free"),
             nvidia_api_key=os.environ.get("NVIDIA_API_KEY") or None,

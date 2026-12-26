@@ -52,7 +52,11 @@ def _openai_chat(api_key: str, base_url: str, model: str, prompt: str) -> str:
         base_url.rstrip("/") + "/chat/completions",
         data=body,
         method="POST",
-        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+        },
     )
     with urllib.request.urlopen(req, timeout=120) as resp:
         data = json.loads(resp.read().decode("utf-8", errors="replace"))
@@ -73,7 +77,7 @@ def build_providers(env=None) -> list[Provider]:
         providers.append(Provider("gemini", gemini_call))
     if e.get("GROQ_API_KEY"):
         key = e["GROQ_API_KEY"]
-        model = e.get("GROQ_MODEL", "llama-3.3-70b-versatile")
+        model = e.get("GROQ_MODEL", "openai/gpt-oss-120b")
         providers.append(Provider("groq", lambda p, _k=key, _m=model: _openai_chat(_k, "https://api.groq.com/openai/v1", _m, p)))
     if e.get("OPENROUTER_API_KEY"):
         key = e["OPENROUTER_API_KEY"]

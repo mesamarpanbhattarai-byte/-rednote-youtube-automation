@@ -48,6 +48,16 @@ def test_mark_removed_blocks_and_keeps_history(tmp_path):
     assert k.is_blocked(URL)
 
 
+def test_mark_private_blocks_and_keeps_history(tmp_path):
+    k = Keeper(path=tmp_path / "links-keeper.json")
+    k.record_upload(URL, "abc123", title="T")
+    k.mark_private(URL)
+    e = k.get(URL)
+    assert e["status"] == "private"
+    assert e["youtube_id"] == "abc123"
+    assert k.is_blocked(URL)
+
+
 def test_save_load_roundtrip(tmp_path):
     p = tmp_path / "links-keeper.json"
     k = Keeper(path=p)

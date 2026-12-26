@@ -14,12 +14,14 @@
     "48f9496a8e06d2b0": {
       "source_url": "http://xhslink.com/o/9EsZpTEHbTy",
       "note_id": "48f9496a8e06d2b0",
-      "status": "provided",
-      "youtube_id": null,
-      "youtube_url": null,
+      "status": "uploaded",
+      "youtube_id": "TQV1Sjd5Is0",
+      "youtube_url": "https://www.youtube.com/watch?v=TQV1Sjd5Is0",
       "title": null,
       "created_at": "2026-12-26T05:14:43Z",
-      "updated_at": "2026-12-26T05:14:43Z"
+      "updated_at": "2026-12-26T06:35:32Z",
+      "verified_at": "2026-12-26T06:21:14Z",
+      "uploaded_at": "2026-12-26T06:35:32Z"
     }
   }
 }

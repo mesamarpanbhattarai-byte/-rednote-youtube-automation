@@ -60,7 +60,7 @@ def build_audit_report(videos: list[dict], retired=None) -> dict:
     rows = []
     for v in videos:
         d = diagnose_video(v)
-        rows.append({"title": v.get("title", ""), "views": v.get("views", 0), "status": d["status"], "issue": d["issue"], "fix": d["fix"]})
+        rows.append({"title": v.get("title", ""), "style": v.get("style", "other"), "channel": v.get("channel", "main"), "views": v.get("views", 0), "status": d["status"], "issue": d["issue"], "fix": d["fix"]})
     return {
         "videos": rows,
         "best_upload_window": best_upload_window(videos),

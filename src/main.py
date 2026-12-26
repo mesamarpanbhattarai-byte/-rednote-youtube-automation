@@ -126,7 +126,7 @@ def run_queue(items, settings: Settings, state: State, workdir, deps: Deps | Non
             outcomes.append(Outcome(status="failed", reason="channel_not_configured"))
             continue
         if keeper is not None:
-            keeper.add_provided(item.url, channel=getattr(item, "channel", "main"))
+            keeper.add_provided(item.url, channel=getattr(item, "channel", "main"), style=getattr(item, "style", "other"))
         outcome = process_one(item, item_settings, state, workdir, deps=deps, dry_run=dry_run, keeper=keeper)
         print(f"[{item.note_id}] {outcome.status} {outcome.reason} {outcome.youtube_id or ''}".strip())
         outcomes.append(outcome)
@@ -194,7 +194,7 @@ def process_one(item, settings: Settings, state: State, workdir, deps: Deps | No
         state.record_success(item.note_id, youtube_id)
         if keeper is not None:
             try:
-                keeper.record_upload(item.url, youtube_id, title=metadata.title, channel=getattr(item, "channel", "main"))
+                keeper.record_upload(item.url, youtube_id, title=metadata.title, channel=getattr(item, "channel", "main"), style=getattr(item, "style", None))
             except Exception as exc:  # noqa: BLE001 - keeper is a registry, never block the video
                 print(f"[{item.note_id}] keeper record failed: {exc}")
         _save_artifacts(base_dir, item.note_id, rendered, script, metadata, youtube_id)

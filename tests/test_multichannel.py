@@ -10,11 +10,13 @@ from src.queue import load_queue
 def test_queue_channel_prefix(tmp_path):
     q = tmp_path / "queue.txt"
     q.write_text(
-        "http://xhslink.com/o/PLAIN1\nch2: http://xhslink.com/o/CHAN2X\n[shorts] http://xhslink.com/o/CHAN3X\n",
+        "http://xhslink.com/o/PLAIN1\nch2: http://xhslink.com/o/CHAN2X\n[roblox] http://xhslink.com/o/CHAN3X\n",
         encoding="utf-8",
     )
     items = load_queue(q)
-    assert [i.channel for i in items] == ["main", "ch2", "shorts"]
+    # Brackets mean style now ([roblox]); channels use chN: prefix.
+    assert [i.channel for i in items] == ["main", "ch2", "main"]
+    assert [i.style for i in items] == ["other", "other", "roblox"]
     assert items[1].url == "http://xhslink.com/o/CHAN2X"
 
 

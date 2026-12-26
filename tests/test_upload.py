@@ -36,5 +36,7 @@ def test_upload_is_public_and_returns_id(tmp_path):
     assert vid == "dQw4w9WgXcQ"
     assert svc.videos().body["status"]["privacyStatus"] == "public"
     assert svc.videos().body["status"]["madeForKids"] is False
+    # Official YouTube policy: realistic AI-altered content must be disclosed.
+    assert svc.videos().body["status"]["containsSyntheticMedia"] is True
     assert svc.videos().body["snippet"]["title"] == "T"
     assert svc.videos().body["snippet"]["tags"] == ["a", "b"]

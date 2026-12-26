@@ -29,6 +29,7 @@ class Deps:
     preset_text: str = "eq=contrast=1.05:saturation=1.15"
     critique_script: Callable | None = None
     critique_metadata: Callable | None = None
+    research_metadata: Callable | None = None
 
 
 def _critique_script_adapter(script, segments, settings):
@@ -41,6 +42,12 @@ def _critique_metadata_adapter(metadata, script, settings):
     from .critique import critique_and_revise_metadata
 
     return critique_and_revise_metadata(metadata, script, settings)
+
+
+def _research_metadata_adapter(script, settings):
+    from .research import research_metadata_with_settings
+
+    return research_metadata_with_settings(script, settings)
 
 
 def default_deps() -> Deps:
@@ -68,6 +75,7 @@ def default_deps() -> Deps:
         else "eq=contrast=1.05:saturation=1.15",
         critique_script=_critique_script_adapter,
         critique_metadata=_critique_metadata_adapter,
+        research_metadata=_research_metadata_adapter,
     )
 
 
@@ -149,7 +157,14 @@ def process_one(item, settings: Settings, state: State, workdir, deps: Deps | No
             except Exception as exc:  # noqa: BLE001 - critics are advisory, never block upload
                 print(f"[{item.note_id}] script critique skipped: {exc}")
         stage = "metadata"
-        metadata = deps.make_metadata(script, settings.gemini_api_key)
+        metadata = None
+        if deps.research_metadata is not None:
+            try:
+                metadata = deps.research_metadata(script, settings)
+            except Exception as exc:  # noqa: BLE001
+                print(f"[{item.note_id}] research metadata failed, using plain generation: {exc}")
+        if metadata is None:
+            metadata = deps.make_metadata(script, settings.gemini_api_key)
         if deps.critique_metadata is not None:
             try:
                 revised_meta = deps.critique_metadata(metadata, script, settings)

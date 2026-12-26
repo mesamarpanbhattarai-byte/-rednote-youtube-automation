@@ -32,6 +32,8 @@ def upload_video(path, metadata, creds=None, service=None) -> str:
         "status": {
             "privacyStatus": "public",
             "madeForKids": False,
+            # Official policy: realistic AI-generated/altered content must be disclosed.
+            "containsSyntheticMedia": True,
         },
     }
     media_body = None

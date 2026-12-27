@@ -110,6 +110,15 @@ spot, title words, engagement, publish hours) into `viral-patterns.md`,
 which the research-metadata prompt must apply. Eyes-skill deep dives
 (editing DNA, first-seconds pacing) complement the metrics pass.
 
+## Mistake Counter (strict)
+`src/mistakes.py` + `mistakes.json`: every mistake is recorded with count +
+evidence. The brief (worst repeats first) is injected into rewrite and
+research prompts. Metadata mistakes (title >60 chars, tags <10, thin
+description), weak first-30 hooks, and non-yuv420p renders are auto-logged
+in `process_one`. **Strict gate:** the same mistake 3x unresolved BLOCKS
+the upload stage (`mistake_blocked:<ids>`) until fixed + resolved.
+CLI: `python -m src.mistakes list|add <id> "<title>" "<evidence>"|resolve <id>|check`
+
 ## Daily commands
 - Verify system: `python -m src.verifier --out docs/channel-checklist.md`
 - Channel audit once: `python work/channel_audit_run.py --once`

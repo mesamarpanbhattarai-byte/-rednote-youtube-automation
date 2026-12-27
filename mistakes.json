@@ -1,0 +1,165 @@
+{
+ "threshold": 3,
+ "mistakes": {
+  "wrong_category": {
+   "id": "wrong_category",
+   "title": "Uploaded as People & Blogs (22) instead of Gaming (15)",
+   "count": 2,
+   "resolved": true,
+   "resolve_note": "DEFAULT_CATEGORY changed to Gaming 15 in src/upload.py",
+   "occurrences": [
+    {
+     "ts": "2026-12-27T02:46:55.479250+00:00",
+     "evidence": "L1_W4MP-MO4 cat=22; wFsXyvzRBP8 cat=22",
+     "video_id": ""
+    },
+    {
+     "ts": "2026-12-27T02:46:55.479272+00:00",
+     "evidence": "L1_W4MP-MO4 cat=22; wFsXyvzRBP8 cat=22",
+     "video_id": ""
+    }
+   ]
+  },
+  "title_over_60": {
+   "id": "title_over_60",
+   "title": "Title over 60 chars - truncated on mobile, keyword buried",
+   "count": 2,
+   "resolved": false,
+   "resolve_note": "",
+   "occurrences": [
+    {
+     "ts": "2026-12-27T02:46:55.479278+00:00",
+     "evidence": "Principal title 82+ chars",
+     "video_id": ""
+    },
+    {
+     "ts": "2026-12-27T02:46:55.479280+00:00",
+     "evidence": "Principal title 82+ chars",
+     "video_id": ""
+    }
+   ]
+  },
+  "few_tags": {
+   "id": "few_tags",
+   "title": "Fewer than 10 tags / almost no long-tail tags",
+   "count": 2,
+   "resolved": false,
+   "resolve_note": "",
+   "occurrences": [
+    {
+     "ts": "2026-12-27T02:46:55.479284+00:00",
+     "evidence": "Principal 8 tags; Short 10 tags mostly 2-word",
+     "video_id": ""
+    },
+    {
+     "ts": "2026-12-27T02:46:55.479287+00:00",
+     "evidence": "Principal 8 tags; Short 10 tags mostly 2-word",
+     "video_id": ""
+    }
+   ]
+  },
+  "thin_description": {
+   "id": "thin_description",
+   "title": "Description under ~600 chars, weak for search",
+   "count": 1,
+   "resolved": false,
+   "resolve_note": "",
+   "occurrences": [
+    {
+     "ts": "2026-12-27T02:46:55.479289+00:00",
+     "evidence": "Principal desc_len=394",
+     "video_id": ""
+    }
+   ]
+  },
+  "weak_hook_first30": {
+   "id": "weak_hook_first30",
+   "title": "First-30s hook weak - casual scroller leaves in ~5s",
+   "count": 1,
+   "resolved": false,
+   "resolve_note": "",
+   "occurrences": [
+    {
+     "ts": "2026-12-27T02:46:55.479293+00:00",
+     "evidence": "Principal original hook scored 40/100",
+     "video_id": ""
+    }
+   ]
+  },
+  "yuv444_unplayable": {
+   "id": "yuv444_unplayable",
+   "title": "Render exported yuv444p - preview cannot open in players",
+   "count": 1,
+   "resolved": true,
+   "resolve_note": "grade.py forces format=yuv420p in every render",
+   "occurrences": [
+    {
+     "ts": "2026-12-27T02:46:55.479296+00:00",
+     "evidence": "preview-final.mp4 yuv444p, user: 'we cant open preview'",
+     "video_id": ""
+    }
+   ]
+  },
+  "gemini_key_invalid": {
+   "id": "gemini_key_invalid",
+   "title": "Gemini API key invalid - rewrite stage died",
+   "count": 1,
+   "resolved": false,
+   "resolve_note": "",
+   "occurrences": [
+    {
+     "ts": "2026-12-27T02:46:55.479299+00:00",
+     "evidence": "API_KEY_INVALID during 8GK rewrite",
+     "video_id": ""
+    }
+   ]
+  },
+  "off_peak_upload": {
+   "id": "off_peak_upload",
+   "title": "Uploaded outside winning hours (02/04/10 UTC)",
+   "count": 1,
+   "resolved": false,
+   "resolve_note": "",
+   "occurrences": [
+    {
+     "ts": "2026-12-27T02:46:55.479302+00:00",
+     "evidence": "Short published 14:50 UTC",
+     "video_id": ""
+    }
+   ]
+  },
+  "duplicate_splits_signals": {
+   "id": "duplicate_splits_signals",
+   "title": "Duplicate video split views/signals on launch day",
+   "count": 1,
+   "resolved": false,
+   "resolve_note": "",
+   "occurrences": [
+    {
+     "ts": "2026-12-27T02:46:55.479305+00:00",
+     "evidence": "whrseUhYgrE 172 views competing with wFsXyvzRBP8",
+     "video_id": ""
+    }
+   ]
+  },
+  "stage_timeout_loss": {
+   "id": "stage_timeout_loss",
+   "title": "600s shell timeout killed long stage, work lost",
+   "count": 2,
+   "resolved": false,
+   "resolve_note": "",
+   "occurrences": [
+    {
+     "ts": "2026-12-27T02:46:55.479308+00:00",
+     "evidence": "critics/research stages killed twice at 600s",
+     "video_id": ""
+    },
+    {
+     "ts": "2026-12-27T02:46:55.479310+00:00",
+     "evidence": "critics/research stages killed twice at 600s",
+     "video_id": ""
+    }
+   ]
+  }
+ }
+}

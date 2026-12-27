@@ -100,6 +100,14 @@ def build_research_prompt(script_text: str) -> str:
         viral = ""
     if viral:
         prompt += "\n\nVIRAL PATTERNS FROM WINNING VIDEOS IN OUR SECTOR (apply these):\n" + viral[:3000]
+    try:
+        from .mistakes import load_mistake_brief
+
+        mistakes = load_mistake_brief()
+    except Exception:
+        mistakes = ""
+    if mistakes:
+        prompt += "\n\nMISTAKE COUNTER (never repeat these):\n" + mistakes[:2000]
     return prompt
 
 

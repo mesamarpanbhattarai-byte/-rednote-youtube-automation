@@ -90,6 +90,14 @@ def _rewrite_prompt(segments) -> str:
         brief = ""
     if brief:
         prompt += "\n\nAUDIENCE BRIEF FROM REAL VIEWER DATA (obey this):\n" + brief[:4000]
+    try:
+        from .mistakes import load_mistake_brief
+
+        mistakes = load_mistake_brief()
+    except Exception:
+        mistakes = ""
+    if mistakes:
+        prompt += "\n\nMISTAKE COUNTER - NEVER repeat these past mistakes:\n" + mistakes[:2500]
     return prompt
 
 

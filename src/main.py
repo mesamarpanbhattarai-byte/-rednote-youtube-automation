@@ -46,8 +46,17 @@ def _critique_metadata_adapter(metadata, script, settings):
 
 
 def _first30_adapter(script, settings):
-    from .first30 import apply_first30_fixes
+    from .first30 import apply_first30_fixes, simulate_first30
+    from .mistakes import MistakeRegister
 
+    before = simulate_first30(script)
+    if before["hook_score"] < 60:
+        try:
+            MistakeRegister().record(
+                "weak_hook_first30", "First-30s hook weak - casual scroller leaves early",
+                evidence=f"hook={before['hook_score']} skip={before['est_skip_rate_first30']}")
+        except Exception:
+            pass
     return apply_first30_fixes(script, api_key=settings.gemini_api_key)
 
 
@@ -195,15 +204,63 @@ def process_one(item, settings: Settings, state: State, workdir, deps: Deps | No
                     metadata = revised_meta
             except Exception as exc:  # noqa: BLE001
                 print(f"[{item.note_id}] metadata critique skipped: {exc}")
+        # Strict mistake counter: log metadata mistakes the moment they appear.
+        try:
+            from .mistakes import MistakeRegister
+
+            _reg = MistakeRegister()
+            if len(metadata.title or "") > 60:
+                _reg.record("title_over_60", "Title over 60 chars - truncated on mobile, keyword buried",
+                            evidence=f"title={len(metadata.title)} chars: {metadata.title[:60]}", video_id=item.note_id)
+            if len(metadata.tags or []) < 10:
+                _reg.record("few_tags", "Fewer than 10 tags / almost no long-tail tags",
+                            evidence=f"tags={len(metadata.tags or [])}", video_id=item.note_id)
+            if len(metadata.description or "") < 600:
+                _reg.record("thin_description", "Description under ~600 chars, weak for search",
+                            evidence=f"desc_len={len(metadata.description or '')}", video_id=item.note_id)
+        except Exception:
+            pass  # counter is advisory here; the block gate below is the strict part
         stage = "voice"
         narration = deps.synthesize(script, settings.tts_voice, workdir / "voice")
         stage = "grade"
         # NOTE: must not equal the downloaded filename (rednote-api saves <note_id>.mp4
         # in this same directory) or ffmpeg refuses to overwrite its own input.
         rendered = deps.render(video, narration, workdir / f"{item.note_id}-graded.mp4", deps.preset_text)
+        # Strict: unplayable pixel format must never reach upload (yuv444 incident).
+        try:
+            import subprocess as _sp
+
+            _probe = _sp.run(
+                ["ffprobe", "-v", "error", "-select_streams", "v:0",
+                 "-show_entries", "stream=pix_fmt", "-of", "csv=p=0", str(rendered)],
+                capture_output=True, text=True, timeout=60,
+            )
+            _pix = (_probe.stdout or "").strip()
+            if _pix and _pix != "yuv420p":
+                from .mistakes import MistakeRegister
+
+                MistakeRegister().record(
+                    "yuv444_unplayable", "Render exported non-yuv420p format players cannot open",
+                    evidence=f"pix_fmt={_pix}", video_id=item.note_id)
+                state.record_failure(item.note_id, "unplayable_format")
+                return Outcome(status="failed", reason="unplayable_format")
+        except Exception:
+            pass  # probe is best-effort; grade.py already forces yuv420p
         if dry_run:
             _save_artifacts(base_dir, item.note_id, rendered, script, metadata)
             return Outcome(status="rendered", reason="dry_run")
+        # Strict mistake gate: a mistake repeated 3x unresolved blocks upload.
+        try:
+            from .mistakes import MistakeRegister
+
+            _blocked = MistakeRegister().blocking()
+            if _blocked:
+                ids = ",".join(m.id for m in _blocked)
+                print(f"[{item.note_id}] UPLOAD BLOCKED by mistake counter: {ids}")
+                state.record_failure(item.note_id, f"mistake_blocked:{ids}")
+                return Outcome(status="failed", reason=f"mistake_blocked:{ids}")
+        except Exception:
+            pass
         stage = "upload"
         youtube_id = deps.upload(rendered, metadata, settings)
         # Persist BEFORE anything else: a crash after this cannot re-upload.

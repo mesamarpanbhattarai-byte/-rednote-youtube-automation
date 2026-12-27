@@ -1,6 +1,6 @@
 from pathlib import Path
 
-DEFAULT_CATEGORY = "22"  # People & Blogs
+DEFAULT_CATEGORY = "15"  # Gaming (was 22 People & Blogs - wrong for this channel)
 
 
 def _build_service(creds):

@@ -60,3 +60,15 @@ def test_enqueue_writes_queue_and_room(tmp_path):
     assert "watch?v=abcdefghijk" in qtxt.read_text(encoding="utf-8")
     assert room.get("yt_abcdefghijk").room == "inbox"
     assert keeper.is_known("https://www.youtube.com/watch?v=abcdefghijk")
+
+
+def test_youtube_source_refused_without_allow(tmp_path, monkeypatch):
+    monkeypatch.delenv("ALLOW_YOUTUBE_SOURCE", raising=False)
+    keeper = Keeper(path=tmp_path / "k.json")
+    room = QueueRoom(path=tmp_path / "qr.json")
+    qtxt = tmp_path / "queue.txt"
+    qtxt.write_text("", encoding="utf-8")
+    cands = [{"video_id": "abcdefghijk", "title": "T", "url": "https://www.youtube.com/watch?v=abcdefghijk",
+              "note_id": "yt_abcdefghijk", "duration_s": 120}]
+    queued = enqueue_candidates(cands, keeper, room, queue_txt=str(qtxt))
+    assert queued == []  # RedNote-only rule: YouTube sources refused by default

@@ -14,8 +14,10 @@ GAIN = 0.16  # linear volume for the bed under the voice
 
 
 def find_music(explicit=None) -> Path | None:
+    """Numbers only (user strict rule): any candidate whose filename does
+    not contain 'numbers' is refused, whatever the env/explicit path says."""
     for cand in (explicit, os.environ.get("NUMBERS_MUSIC"), DEFAULT_MUSIC):
-        if cand and Path(cand).exists():
+        if cand and Path(cand).exists() and "numbers" in Path(cand).name.lower():
             return Path(cand)
     return None
 

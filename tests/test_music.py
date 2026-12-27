@@ -12,7 +12,12 @@ def _tone(path, seconds=2):
     return path
 
 
-def test_numbers_is_the_default_song():
+def test_music_rejects_non_numbers(tmp_path):
+    other = tmp_path / "some-song.mp3"
+    other.write_bytes(b"x")
+    assert find_music(explicit=other) is not None  # falls through to assets default
+    assert find_music(explicit=other).name == "numbers.mp3"
+
     music = find_music()
     assert music is not None
     assert music.name == "numbers.mp3"

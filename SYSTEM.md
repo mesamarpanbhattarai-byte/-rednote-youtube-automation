@@ -119,6 +119,10 @@ category 15, synthetic disclosure on, keeper lock. Report link after.
 
 ## Shorts-only rule (STRICT, user, Dec 27 2026)
 **Every upload is a Short until the user says "long" for that video.**
+**Sources: RedNote ONLY** (YouTube autosourcing refused unless
+`ALLOW_YOUTUBE_SOURCE=1` explicitly set by the user for that run).
+**Music: Numbers ONLY** (`src/music.py` refuses any file whose name does
+not contain "numbers"; canonical file `assets/numbers.mp3`).
 Gate (`src/shorts_gate.py`): duration <=179s AND vertical (width<height),
 enforced in `main.py` and `work/upload_link.py` before upload. Violation
 logs `not_short_format` in the mistake counter and blocks. Only override:

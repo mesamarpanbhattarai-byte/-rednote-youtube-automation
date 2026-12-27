@@ -74,6 +74,12 @@ def filter_candidates(service, candidates, keeper=None, room=None) -> list[dict]
 
 
 def enqueue_candidates(candidates, keeper, room, queue_txt="queue.txt", style="roblox") -> list[dict]:
+    # RedNote-only rule (user): YouTube sources are refused unless the user
+    # explicitly allows them (ALLOW_YOUTUBE_SOURCE=1 for that run).
+    import os as _os
+
+    if _os.environ.get("ALLOW_YOUTUBE_SOURCE", "").lower() not in ("1", "true", "yes"):
+        candidates = [c for c in candidates if "youtube.com/watch" not in c.get("url", "")]
     queued = []
     qpath = Path(queue_txt)
     existing = qpath.read_text(encoding="utf-8") if qpath.exists() else ""

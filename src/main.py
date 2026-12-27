@@ -285,6 +285,14 @@ def process_one(item, settings: Settings, state: State, workdir, deps: Deps | No
             deps.archive(rendered, cookie=None)
         except Exception:
             pass  # archive is best-effort only
+        # Post-upload cleanup: permanently delete this video's temp files.
+        try:
+            from .cleanup import cleanup_video
+
+            _clean = cleanup_video(item.note_id, execute=True)
+            print(f"[{item.note_id}] cleanup freed {_clean['freed_mb']} MB")
+        except Exception as exc:  # noqa: BLE001 - cleanup never fails a successful upload
+            print(f"[{item.note_id}] cleanup skipped: {exc}")
         return Outcome(status="uploaded", youtube_id=youtube_id)
     except Exception as exc:  # noqa: BLE001 - one bad video must not kill the run
         reason = f"{stage}_failed"

@@ -6,6 +6,15 @@
       "status": "active",
       "google_project": "youtube-upload-518810",
       "secrets": "GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / GOOGLE_REFRESH_TOKEN (no suffix)"
+    },
+    {
+      "id": "ch2",
+      "name": "Sound Goofy",
+      "status": "active",
+      "google_project": "sb-sfx-uploads",
+      "secrets": "GOOGLE_CLIENT_ID_CH2 / GOOGLE_CLIENT_SECRET_CH2 / GOOGLE_REFRESH_TOKEN_CH2",
+      "niche": "funny sounds ranking Shorts (RedNote sources)",
+      "lock": "channel_lock ch2 rules to set with user (Shorts gate applies)"
     }
   ]
 }

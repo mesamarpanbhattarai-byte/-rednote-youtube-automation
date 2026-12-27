@@ -90,9 +90,9 @@
   "weak_hook_first30": {
    "id": "weak_hook_first30",
    "title": "First-30s hook weak - casual scroller leaves in ~5s",
-   "count": 4,
+   "count": 5,
    "resolved": true,
-   "resolve_note": "f29 hook manually rewritten and verified >=60 before voice; counter re-arms on next weak hook",
+   "resolve_note": "Ai2 hook fixed and verified 65 (skip 0.18) in first30 stage; re-arms on next weak hook",
    "occurrences": [
     {
      "ts": "2026-12-27T02:46:55.479293+00:00",
@@ -113,6 +113,11 @@
      "ts": "2026-12-27T07:21:21.079795+00:00",
      "evidence": "hook=55 skip=0.23",
      "video_id": "f29decc9919993d9"
+    },
+    {
+     "ts": "2026-12-27T11:35:50.226967+00:00",
+     "evidence": "hook=55 skip=0.23",
+     "video_id": "144ed0c1c4268abb"
     }
    ]
   },

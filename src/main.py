@@ -271,6 +271,26 @@ def process_one(item, settings: Settings, state: State, workdir, deps: Deps | No
                 return Outcome(status="failed", reason=f"mistake_blocked:{ids}")
         except Exception:
             pass
+        # Strict Shorts-only gate (user rule): <=179s + vertical, unless ALLOW_LONG=1.
+        try:
+            from .shorts_gate import evaluate as _short_ok
+            from .shorts_gate import probe_video as _probe_vid
+
+            _dur, _w, _h = _probe_vid(rendered)
+            _ok, _why = _short_ok(_dur, _w, _h)
+            if not _ok:
+                from .mistakes import MistakeRegister
+
+                MistakeRegister().record(
+                    "not_short_format", "Upload blocked: not a Short (user rule: Shorts only until 'long')",
+                    evidence=f"{_why} | {_w}x{_h} { _dur:.0f}s", video_id=item.note_id)
+                print(f"[{item.note_id}] UPLOAD BLOCKED by Shorts gate: {_why}")
+                state.record_failure(item.note_id, "not_short_format")
+                return Outcome(status="failed", reason="not_short_format")
+        except Exception as exc:  # noqa: BLE001
+            if "not_short" in str(exc):
+                raise
+            print(f"[{item.note_id}] shorts gate skipped: {exc}")
         stage = "upload"
         youtube_id = deps.upload(rendered, metadata, settings)
         # Persist BEFORE anything else: a crash after this cannot re-upload.

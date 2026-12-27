@@ -204,6 +204,20 @@
      "video_id": ""
     }
    ]
+  },
+  "not_short_format": {
+   "id": "not_short_format",
+   "title": "Upload was long-form (216s) not a Short - before Shorts-only rule existed",
+   "count": 1,
+   "resolved": false,
+   "resolve_note": "",
+   "occurrences": [
+    {
+     "ts": "2026-12-27T08:14:02.984753+00:00",
+     "evidence": "XUJrMvK_MVc vampire town 216s",
+     "video_id": ""
+    }
+   ]
   }
  }
 }

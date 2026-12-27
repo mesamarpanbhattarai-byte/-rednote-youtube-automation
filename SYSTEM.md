@@ -117,6 +117,13 @@ blocking, critics/first-30/SEO applied, yuv420p delivery checks, Gaming
 category 15, synthetic disclosure on, keeper lock. Report link after.
 (Preview files are still rendered; they're just not gated on approval.)
 
+## Shorts-only rule (STRICT, user, Dec 27 2026)
+**Every upload is a Short until the user says "long" for that video.**
+Gate (`src/shorts_gate.py`): duration <=179s AND vertical (width<height),
+enforced in `main.py` and `work/upload_link.py` before upload. Violation
+logs `not_short_format` in the mistake counter and blocks. Only override:
+`ALLOW_LONG=1` env, set only when the user explicitly says long.
+
 ## Mistake Counter (strict)
 `src/mistakes.py` + `mistakes.json`: every mistake is recorded with count +
 evidence. The brief (worst repeats first) is injected into rewrite and

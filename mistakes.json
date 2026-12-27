@@ -23,9 +23,9 @@
   "title_over_60": {
    "id": "title_over_60",
    "title": "Title over 60 chars - truncated on mobile, keyword buried",
-   "count": 3,
-   "resolved": false,
-   "resolve_note": "",
+   "count": 4,
+   "resolved": true,
+   "resolve_note": "seo.apply_seo_fixes now hard-caps titles at 60 chars (word boundary)",
    "occurrences": [
     {
      "ts": "2026-12-27T02:46:55.479278+00:00",
@@ -41,6 +41,11 @@
      "ts": "2026-12-27T05:40:42.724133+00:00",
      "evidence": "title=65: Roblox Glass Box Challenge: Girl Trapped on a Pole – Epic Re",
      "video_id": "cbc152f367c2548c"
+    },
+    {
+     "ts": "2026-12-27T07:37:11.139067+00:00",
+     "evidence": "title=66: Vampire Town: The Only Human & the Deadly Note – Teen Horror",
+     "video_id": "f29decc9919993d9"
     }
    ]
   },
@@ -66,7 +71,7 @@
   "thin_description": {
    "id": "thin_description",
    "title": "Description under ~600 chars, weak for search",
-   "count": 1,
+   "count": 2,
    "resolved": false,
    "resolve_note": "",
    "occurrences": [
@@ -74,15 +79,20 @@
      "ts": "2026-12-27T02:46:55.479289+00:00",
      "evidence": "Principal desc_len=394",
      "video_id": ""
+    },
+    {
+     "ts": "2026-12-27T07:37:11.141126+00:00",
+     "evidence": "desc_len=299",
+     "video_id": "f29decc9919993d9"
     }
    ]
   },
   "weak_hook_first30": {
    "id": "weak_hook_first30",
    "title": "First-30s hook weak - casual scroller leaves in ~5s",
-   "count": 2,
-   "resolved": false,
-   "resolve_note": "",
+   "count": 4,
+   "resolved": true,
+   "resolve_note": "f29 hook manually rewritten and verified >=60 before voice; counter re-arms on next weak hook",
    "occurrences": [
     {
      "ts": "2026-12-27T02:46:55.479293+00:00",
@@ -93,6 +103,16 @@
      "ts": "2026-12-27T03:57:12.931884+00:00",
      "evidence": "hook=35 skip=0.49",
      "video_id": "1f2ffa03c7fe4bbc"
+    },
+    {
+     "ts": "2026-12-27T07:05:55.459151+00:00",
+     "evidence": "hook=55 skip=0.23",
+     "video_id": "f29decc9919993d9"
+    },
+    {
+     "ts": "2026-12-27T07:21:21.079795+00:00",
+     "evidence": "hook=55 skip=0.23",
+     "video_id": "f29decc9919993d9"
     }
    ]
   },

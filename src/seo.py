@@ -171,6 +171,9 @@ def apply_seo_fixes(metadata, script_text: str, style: str = "roblox"):
     if tag_line and tag_line not in desc:
         desc = desc + "\n\n" + tag_line
 
+    if len(title) > 60:  # hard cap: mobile truncation kills CTR (mistake counter)
+        cut = title[:60]
+        title = cut.rsplit(" ", 1)[0].strip() if " " in cut else cut
     fixed = Metadata(title=title[:100], description=desc, tags=tags)
     after = score_seo(fixed, keywords)
     return fixed, before, after

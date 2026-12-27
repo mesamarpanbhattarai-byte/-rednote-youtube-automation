@@ -140,6 +140,14 @@ def apply_seo_fixes(metadata, script_text: str, style: str = "roblox"):
         rest = (title[:idx] + title[idx + len(primary):]).strip(" :-—|")
         title = f"{primary.title()} - {rest}"[:100] if rest else title
 
+    if len(title) > 60:  # hard cap: mobile truncation kills CTR (mistake counter)
+        cut = title[:60]
+        title = cut.rsplit(" ", 1)[0].strip() if " " in cut else cut
+    # Recompute primary AFTER truncation so description insertion matches the
+    # keyword scorers will actually see in the final title.
+    if primary and primary not in title.lower():
+        primary = primary_keyword(title, keywords) or primary
+
     desc = metadata.description.strip()
     tags: list[str] = []
     seen = set()
@@ -171,9 +179,6 @@ def apply_seo_fixes(metadata, script_text: str, style: str = "roblox"):
     if tag_line and tag_line not in desc:
         desc = desc + "\n\n" + tag_line
 
-    if len(title) > 60:  # hard cap: mobile truncation kills CTR (mistake counter)
-        cut = title[:60]
-        title = cut.rsplit(" ", 1)[0].strip() if " " in cut else cut
     fixed = Metadata(title=title[:100], description=desc, tags=tags)
     after = score_seo(fixed, keywords)
     return fixed, before, after

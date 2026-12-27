@@ -1,6 +1,6 @@
 import subprocess
 
-from src.music import find_music, mix_bed
+from src.music import find_music, mix_bed, mix_original
 
 
 def _tone(path, seconds=2):
@@ -32,3 +32,22 @@ def test_mix_bed_duration_follows_narration(tmp_path):
         capture_output=True, text=True, timeout=60,
     )
     assert 1.5 < float(probe.stdout.strip()) < 3.0
+
+
+def test_mix_original_keeps_source_sound(tmp_path):
+    # source video with its own audio (220Hz), narration tone 440Hz
+    src = tmp_path / "src.mp4"
+    subprocess.run(
+        ["ffmpeg", "-y", "-f", "lavfi", "-i", "color=c=green:s=360x640:d=3:r=30",
+         "-f", "lavfi", "-i", "sine=frequency=220:duration=3",
+         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", str(src)],
+        capture_output=True, check=True, timeout=180,
+    )
+    voice = _tone(tmp_path / "voice.wav", 2)
+    out = mix_original(voice, src, tmp_path / "mixed-final.wav")
+    assert out.exists() and out.stat().st_size > 0
+    probe = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(out)],
+        capture_output=True, text=True, timeout=60,
+    )
+    assert 1.5 < float(probe.stdout.strip()) < 3.0  # follows narration length

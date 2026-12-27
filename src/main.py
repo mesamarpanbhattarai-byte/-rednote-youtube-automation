@@ -224,12 +224,15 @@ def process_one(item, settings: Settings, state: State, workdir, deps: Deps | No
         narration = deps.synthesize(script, settings.tts_voice, workdir / "voice")
         # Always-on music bed: TEMPOREX - Numbers (user rule, assets/numbers.mp3).
         try:
-            from .music import find_music, mix_bed
+            from .music import find_music, mix_bed, mix_original
 
             _music = find_music()
             if _music is not None:
                 narration = mix_bed(narration, workdir / "narration-numbers.wav", _music)
                 print(f"[{item.note_id}] music bed: Numbers ({_music})")
+            # Keep original video sound low under the voice (never strip it).
+            narration = mix_original(narration, video, workdir / "narration-final.wav")
+            print(f"[{item.note_id}] original sound kept under narration")
         except Exception as exc:  # noqa: BLE001 - bed is house rule but never blocks render
             print(f"[{item.note_id}] Numbers bed skipped: {exc}")
         stage = "grade"
@@ -277,7 +280,7 @@ def process_one(item, settings: Settings, state: State, workdir, deps: Deps | No
             from .shorts_gate import probe_video as _probe_vid
 
             _dur, _w, _h = _probe_vid(rendered)
-            _ok, _why = _short_ok(_dur, _w, _h)
+            _ok, _why = _short_ok(_dur, _w, _h, channel=getattr(item, "channel", "main"))
             if not _ok:
                 from .mistakes import MistakeRegister
 

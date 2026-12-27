@@ -223,6 +223,20 @@
      "video_id": ""
     }
    ]
+  },
+  "removed_original_audio": {
+   "id": "removed_original_audio",
+   "title": "Narration-only render stripped source sound - bland",
+   "count": 1,
+   "resolved": false,
+   "resolve_note": "",
+   "occurrences": [
+    {
+     "ts": "2026-12-27T14:27:15.946617+00:00",
+     "evidence": "user: feels like vegetable without ingredients (Ai2 test)",
+     "video_id": ""
+    }
+   ]
   }
  }
 }

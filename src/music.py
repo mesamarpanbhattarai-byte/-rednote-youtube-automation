@@ -33,6 +33,38 @@ def _to_wav48(src: Path, out: Path) -> Path:
     return out
 
 
+def mix_original(narration, source_video, out, gain: float = 0.20) -> Path:
+    """Mix the ORIGINAL video sound low under the narration.
+
+    User rule (Dec 27): never strip the video's own sound - it is the
+    ingredient that makes the dish. Narration stays full volume; the
+    original audio (same timeline) sits underneath at `gain`.
+    """
+    out = Path(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    voice_wav = _to_wav48(Path(narration), out.parent / "_voice-orig-48k.wav")
+    # extract original audio track to wav first (source may be webm/mp4)
+    orig_wav = out.parent / "_source-48k.wav"
+    if not orig_wav.exists() or orig_wav.stat().st_mtime < Path(source_video).stat().st_mtime:
+        subprocess.run(
+            ["ffmpeg", "-y", "-i", str(source_video), "-vn", "-ar", "48000", "-ac", "2",
+             "-c:a", "pcm_s16le", str(orig_wav)],
+            capture_output=True, text=True, check=True, timeout=600,
+        )
+    cmd = [
+        "ffmpeg", "-y",
+        "-i", str(voice_wav),
+        "-i", str(orig_wav),
+        "-filter_complex",
+        f"[0:a]volume=1.0[voice];[1:a]volume={gain}[orig];[voice][orig]amix=inputs=2:duration=first:normalize=0[aout]",
+        "-map", "[aout]",
+        "-c:a", "pcm_s16le", "-ar", "48000",
+        str(out),
+    ]
+    subprocess.run(cmd, capture_output=True, text=True, check=True, timeout=600)
+    return out
+
+
 def mix_bed(narration, out, music_path=None, gain: float = GAIN) -> Path:
     """Mix narration (full volume) over the looped music bed. Returns out."""
     music = find_music(music_path)

@@ -99,7 +99,7 @@ def render_ranking(clips: list[RankClip], out, sfx_dir=None, numbers: bool = Tru
         s, d = float(p["start"]), float(p["duration"])
         filters.append(
             f"[{i}:v]trim=start={s}:end={s + d},setpts=PTS-STARTPTS,"
-            f"scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280,"
+            f"scale=2160:3840:force_original_aspect_ratio=decrease,pad=2160:3840,"
             f"drawtext=fontfile='{FONT}':text='#{p['rank']}':fontsize=110:"
             f"fontcolor=white:borderw=7:bordercolor=black:x=(w-text_w)/2:y=70,"
             f"format=yuv420p[v{i}]"

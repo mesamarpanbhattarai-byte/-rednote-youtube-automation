@@ -26,11 +26,11 @@ def test_default_preset_zoom_crops_edges():
     assert "iw*0.94" in chain  # Cinematic Clean: gentle 6% zoom-crop
     cmd = build_command(Path("in.mp4"), Path("voice.mp3"), Path("out.mp4"), preset)
     vf = cmd[cmd.index("-vf") + 1]
-    assert vf.index("crop=") < vf.index("scale=720:1280")
+    assert vf.index("crop=") < vf.index("scale=2160:3840")
 
 
 def test_command_maps_only_narration_audio():
     cmd = build_command(Path("in.mp4"), Path("voice.mp3"), Path("out.mp4"), PRESET)
     s = " ".join(cmd)
     assert "-map 0:v" in s and "-map 1:a" in s and "-shortest" in s
-    assert "720:1280" in s
+    assert "2160:3840" in s

@@ -110,6 +110,13 @@ spot, title words, engagement, publish hours) into `viral-patterns.md`,
 which the research-metadata prompt must apply. Eyes-skill deep dives
 (editing DNA, first-seconds pacing) complement the metrics pass.
 
+## Universal render rules (user, Dec 27 2026)
+- **4K always:** renders upscale to 2160x3840 (grade.py + ranking.py), CRF 17, yuv420p.
+- **Original sound kept:** source audio mixed low under narration (never stripped).
+- **Whole-video critic:** `src/video_critic.py` analyzes every render (format, loudness→auto-fixed to −14 LUFS, sync drift vs script, frozen/black cuts, captions) and saves `video-critic.json`.
+- **Captions always:** burned from the script ASS (`src/captions.py`) at grade time when the cut has none.
+- **Fun scene description:** upload description opens with a 🔥 one-liner from the first scene/hook.
+
 ## Standing upload approval (user, Dec 27 2026)
 **Create and upload WITHOUT asking** - the user revoked per-video preview
 approval. Upload directly after ALL gates pass: mistake counter not

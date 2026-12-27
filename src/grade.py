@@ -23,11 +23,15 @@ def build_filterchain(preset_text: str) -> str:
     return ",".join(tokens)
 
 
-def build_command(video, narration, out, preset_text: str) -> list[str]:
+def build_command(video, narration, out, preset_text: str, ass_path=None) -> list[str]:
     chain = build_filterchain(preset_text)
-    # format=yuv420p: the eq/curves/hue chain can emit yuv444p, which most
-    # players (and some YouTube ingest paths) cannot decode.
-    vf = f"{chain},scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280,format=yuv420p"
+    # 4K always (user rule): upscale to 2160x3840 - YouTube processing/quality
+    # ladder favors higher-res masters; sharpening in preset keeps edges crisp.
+    vf = f"{chain},scale=2160:3840:force_original_aspect_ratio=decrease,pad=2160:3840"
+    if ass_path is not None:
+        # Captions burned from script ASS (file sits beside output; cwd=out parent)
+        vf += f",subtitles='{Path(ass_path).name}'"
+    vf += ",format=yuv420p"
     return [
         "ffmpeg", "-y",
         "-i", str(video),
@@ -41,9 +45,10 @@ def build_command(video, narration, out, preset_text: str) -> list[str]:
     ]
 
 
-def render(video, narration, out, preset_text: str) -> Path:
+def render(video, narration, out, preset_text: str, ass_path=None) -> Path:
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    cmd = build_command(video, narration, out, preset_text)
-    subprocess.run(cmd, capture_output=True, text=True, check=True, timeout=1800)
+    cmd = build_command(video, narration, out, preset_text, ass_path=ass_path)
+    # subtitles filter resolves relative to cwd; run beside the output file.
+    subprocess.run(cmd, capture_output=True, text=True, check=True, timeout=1800, cwd=str(out.parent))
     return out

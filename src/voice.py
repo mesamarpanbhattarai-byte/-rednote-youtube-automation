@@ -252,6 +252,42 @@ def fit_chunk_plan(chunks, durations: list[float]) -> list[FitDecision]:
     return out
 
 
+def resolve_openvoice():
+    """Return (venv_python, worker, ref) or None when OpenVoice is disabled/missing."""
+    import os as _os
+
+    if _os.environ.get("OPENVOICE_ENABLED", "").lower() not in ("1", "true", "yes"):
+        return None
+    py = _os.environ.get("OPENVOICE_VENV_PY", r"C:\Users\Lenovo\OpenVoice\.venv\Scripts\python.exe")
+    worker = _os.environ.get("OPENVOICE_WORKER", r"C:\Users\Lenovo\OpenVoice\synth_chunks.py")
+    ref = _os.environ.get("OPENVOICE_REF", r"C:\Users\Lenovo\OpenVoice\resources\example_reference.mp3")
+    if Path(py).exists() and Path(worker).exists() and Path(ref).exists():
+        return py, worker, ref
+    return None
+
+
+def _generate_openvoice(texts, out_dir) -> list[Path]:
+    """Batch-generate chunk wavs with OpenVoice (local cloned voice)."""
+    import json as _json
+    import subprocess as _sp
+
+    resolved = resolve_openvoice()
+    if resolved is None:
+        raise FileNotFoundError("OpenVoice not enabled or not installed")
+    py, worker, ref = resolved
+    texts_path = Path(out_dir) / "openvoice-texts.json"
+    texts_path.write_text(_json.dumps(texts, ensure_ascii=False), encoding="utf-8")
+    _sp.run(
+        [py, "-u", worker, "--ref", ref, "--texts", str(texts_path), "--out-dir", str(out_dir)],
+        check=True, timeout=3600, capture_output=True, text=True,
+    )
+    files = [Path(out_dir) / f"chunk-{i:03d}.wav" for i in range(len(texts))]
+    missing = [f for f in files if not f.exists()]
+    if missing:
+        raise RuntimeError(f"OpenVoice missing outputs: {missing}")
+    return files
+
+
 def synthesize(script, voice_name: str, out_dir) -> Path:
     import asyncio
     import os
@@ -294,7 +330,11 @@ def synthesize(script, voice_name: str, out_dir) -> Path:
         return files
 
     try:
-        raw_files = _generate(provider)
+        if resolve_openvoice() is not None:
+            raw_files = _generate_openvoice(texts, out_dir)
+            provider = "openvoice"
+        else:
+            raw_files = _generate(provider)
     except Exception as exc:  # noqa: BLE001 - e.g. insufficient credit: never lose the video
         print(f"{provider} TTS failed ({exc}); falling back to edge-tts")
         provider = "edge"

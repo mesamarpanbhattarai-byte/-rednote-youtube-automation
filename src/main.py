@@ -291,6 +291,22 @@ def process_one(item, settings: Settings, state: State, workdir, deps: Deps | No
             if "not_short" in str(exc):
                 raise
             print(f"[{item.note_id}] shorts gate skipped: {exc}")
+        # Channel lock: Roblox Shorts only on this channel (user strict rule).
+        try:
+            from .channel_lock import evaluate as _lock_ok
+
+            _lok, _lwhy = _lock_ok(getattr(item, "style", "roblox"), getattr(item, "channel", "main"))
+            if not _lok:
+                from .mistakes import MistakeRegister
+
+                MistakeRegister().record(
+                    "wrong_style_for_channel", "Upload blocked: channel locked to Roblox Shorts only",
+                    evidence=_lwhy, video_id=item.note_id)
+                print(f"[{item.note_id}] UPLOAD BLOCKED by channel lock: {_lwhy}")
+                state.record_failure(item.note_id, "channel_locked")
+                return Outcome(status="failed", reason="channel_locked")
+        except Exception as exc:  # noqa: BLE001
+            print(f"[{item.note_id}] channel lock skipped: {exc}")
         stage = "upload"
         youtube_id = deps.upload(rendered, metadata, settings)
         # Persist BEFORE anything else: a crash after this cannot re-upload.

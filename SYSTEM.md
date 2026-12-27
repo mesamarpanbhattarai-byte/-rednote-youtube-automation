@@ -119,6 +119,10 @@ category 15, synthetic disclosure on, keeper lock. Report link after.
 
 ## Shorts-only rule (STRICT, user, Dec 27 2026)
 **Every upload is a Short until the user says "long" for that video.**
+**Channel lock: Roblox Shorts ONLY** (`src/channel_lock.py`) - style must
+be `roblox` on channel `main`; anything else is blocked at upload and
+logged as `wrong_style_for_channel`. Override only via `ALLOW_NON_ROBLOX=1`
+when the user explicitly allows it.
 **Sources: RedNote ONLY** (YouTube autosourcing refused unless
 `ALLOW_YOUTUBE_SOURCE=1` explicitly set by the user for that run).
 **Music: Numbers ONLY** (`src/music.py` refuses any file whose name does

@@ -79,12 +79,55 @@ def cleanup_video(note_id: str, cache_dir: Path | None = None, execute: bool = F
     }
 
 
+def sweep_uploaded(keeper_path="links-keeper.json", execute: bool = False) -> dict:
+    """Delete source/cache/artifacts of EVERY already-uploaded video.
+
+    Reads the keeper (status uploaded/private/removed) so only finished
+    videos are swept - anything still in the queue room is untouched.
+    """
+    from .keeper import Keeper
+
+    keeper = Keeper(path=keeper_path)
+    results = []
+    total = 0
+    for entry in keeper.data.get("links", {}).values():
+        if entry.get("status") in ("uploaded", "private", "removed"):
+            nid = entry.get("note_id", "")
+            if not nid:
+                continue
+            r = cleanup_video(nid, execute=execute)
+            if r["targets"]:
+                total += r["freed_bytes"]
+                results.append(r)
+    # Loose screenshots/temp media sitting directly in work/ (frames grabbed
+    # during creation, test wavs/mp3s): delete in execute mode only.
+    loose = []
+    if WORK_ROOT.exists():
+        for f in WORK_ROOT.iterdir():
+            if f.is_file() and f.suffix.lower() in (".jpg", ".jpeg", ".png", ".wav", ".mp3", ".mp4"):
+                loose.append(f)
+    loose_bytes = sum(f.stat().st_size for f in loose)
+    if execute:
+        for f in loose:
+            f.unlink(missing_ok=True)
+    total += loose_bytes
+    return {"swept": len(results), "freed_bytes": total, "freed_mb": round(total / 1e6, 1),
+            "executed": execute, "results": results, "loose_files": [str(f) for f in loose]}
+
+
 def main(argv=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv:
         print(__doc__)
         return 2
     execute = "--execute" in argv
+    if argv and argv[0] == "sweep":
+        result = sweep_uploaded(execute=execute)
+        verb = "DELETED" if execute else "DRY-RUN"
+        print(f"{verb} sweep: {result['swept']} uploaded videos, {result['freed_mb']} MB")
+        for r in result["results"]:
+            print(f" - {r['note_id']}: {r['freed_mb']} MB ({len(r['targets'])} targets)")
+        return 0
     note_id = next(a for a in argv if not a.startswith("--"))
     result = cleanup_video(note_id, execute=execute)
     print(f"{'DELETED' if execute else 'DRY-RUN'} [{note_id}] {result['freed_mb']} MB would be freed" if not execute

@@ -1,6 +1,6 @@
 import os
 
-from src.cleanup import cleanup_video, find_video_files
+from src.cleanup import cleanup_video, find_video_files, sweep_uploaded
 
 
 def _make_note_tree(root):
@@ -44,6 +44,27 @@ def test_execute_deletes_only_that_video(tmp_path, monkeypatch):
     assert (tmp_path / "links-keeper.json").exists()
     assert (other / "video.mp4").exists()
     assert result["executed"] and len(result["deleted"]) >= 2
+
+
+def test_sweep_only_uploaded_never_queued(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    note, cache = _make_note_tree(tmp_path)
+    keeper = {
+        "links": {
+            note: {"note_id": note, "status": "uploaded"},
+            "queued1": {"note_id": "queued1", "status": "provided"},
+        }
+    }
+    import json
+
+    (tmp_path / "links-keeper.json").write_text(json.dumps(keeper), encoding="utf-8")
+    qd = tmp_path / "work" / "queued1"
+    qd.mkdir()
+    (qd / "video.mp4").write_bytes(b"q")
+    result = sweep_uploaded(execute=True)
+    assert result["swept"] == 1
+    assert not (tmp_path / "work" / note).exists()
+    assert (qd / "video.mp4").exists()  # still in queue -> untouched
 
 
 def test_never_targets_outside_work(tmp_path, monkeypatch):

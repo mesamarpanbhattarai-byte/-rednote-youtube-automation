@@ -92,6 +92,42 @@
       "created_at": "2026-12-27T04:30:47Z",
       "updated_at": "2026-12-27T08:04:00Z",
       "uploaded_at": "2026-12-27T08:04:00Z"
+    },
+    "yt_gHBRuoHok6s": {
+      "source_url": "https://www.youtube.com/watch?v=gHBRuoHok6s",
+      "note_id": "yt_gHBRuoHok6s",
+      "channel": "main",
+      "style": "roblox",
+      "status": "provided",
+      "youtube_id": null,
+      "youtube_url": null,
+      "title": null,
+      "created_at": "2026-12-27T08:22:54Z",
+      "updated_at": "2026-12-27T08:22:54Z"
+    },
+    "yt_VTJLSVSIfkQ": {
+      "source_url": "https://www.youtube.com/watch?v=VTJLSVSIfkQ",
+      "note_id": "yt_VTJLSVSIfkQ",
+      "channel": "main",
+      "style": "roblox",
+      "status": "provided",
+      "youtube_id": null,
+      "youtube_url": null,
+      "title": null,
+      "created_at": "2026-12-27T08:22:54Z",
+      "updated_at": "2026-12-27T08:22:54Z"
+    },
+    "yt_z6PiE47RUXo": {
+      "source_url": "https://www.youtube.com/watch?v=z6PiE47RUXo",
+      "note_id": "yt_z6PiE47RUXo",
+      "channel": "main",
+      "style": "roblox",
+      "status": "provided",
+      "youtube_id": null,
+      "youtube_url": null,
+      "title": null,
+      "created_at": "2026-12-27T08:22:54Z",
+      "updated_at": "2026-12-27T08:22:54Z"
     }
   }
 }

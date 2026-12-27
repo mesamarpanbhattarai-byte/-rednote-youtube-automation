@@ -20,6 +20,12 @@ def canonical_id(url: str) -> str:
     m = NOTE_ID_RE.search(url)
     if m:
         return m.group(1)
+    if "youtube.com/watch" in url or "youtu.be/" in url:
+        import re as _re
+
+        vm = _re.search(r"[?&]v=([\w-]{11})", url) or _re.search(r"youtu\.be/([\w-]{11})", url)
+        if vm:
+            return f"yt_{vm.group(1)}"
     if "xhslink.com" in url:
         clean = url.split("?")[0].split("#")[0].rstrip("/")
         return hashlib.sha1(clean.encode()).hexdigest()[:16]

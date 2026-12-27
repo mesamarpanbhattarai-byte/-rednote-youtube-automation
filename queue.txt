@@ -1,4 +1,11 @@
-# One RedNote link per line. Short links, full URLs and pasted share text all work.
+﻿# One RedNote link per line. Short links, full URLs and pasted share text all work.
 # Lines starting with # are ignored.
 # Example: paste a Xiaohongshu share link below this line
 # (finished links are removed from here; the keeper locks them forever)
+[roblox] http://xhslink.com/o/97W9tLCpThz
+[roblox] http://xhslink.com/o/AaY5ryIkJAK
+[roblox] http://xhslink.com/o/1uGzREIfG3X
+[roblox] http://xhslink.com/o/2MPpfOff3nX
+[roblox] https://www.youtube.com/watch?v=gHBRuoHok6s
+[roblox] https://www.youtube.com/watch?v=VTJLSVSIfkQ
+[roblox] https://www.youtube.com/watch?v=z6PiE47RUXo

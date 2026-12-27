@@ -53,13 +53,13 @@ def test_enqueue_writes_queue_and_room(tmp_path):
     room = QueueRoom(path=tmp_path / "qr.json")
     qtxt = tmp_path / "queue.txt"
     qtxt.write_text("", encoding="utf-8")
-    cands = [{"video_id": "abcdefghijk", "title": "T", "url": "https://www.youtube.com/watch?v=abcdefghijk",
+    cands = [{"video_id": "abcdefghijk", "title": "T", "url": "http://xhslink.com/o/AbC123xYz9",
               "note_id": "yt_abcdefghijk", "duration_s": 120}]
     queued = enqueue_candidates(cands, keeper, room, queue_txt=str(qtxt))
     assert len(queued) == 1
-    assert "watch?v=abcdefghijk" in qtxt.read_text(encoding="utf-8")
+    assert "xhslink.com/o/AbC123xYz9" in qtxt.read_text(encoding="utf-8")
     assert room.get("yt_abcdefghijk").room == "inbox"
-    assert keeper.is_known("https://www.youtube.com/watch?v=abcdefghijk")
+    assert keeper.is_known("http://xhslink.com/o/AbC123xYz9")
 
 
 def test_youtube_source_refused_without_allow(tmp_path, monkeypatch):

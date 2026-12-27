@@ -37,8 +37,17 @@ def _request(opener, method, url, body=None):
 
 def run_actor(keywords, token, opener=urllib.request.urlopen, poll_s=15, max_polls=40):
     """Start the actor run and poll to completion. Returns dataset items."""
-    start = _request(opener, "POST", f"{API}/actors/{ACTOR}/runs?token={token}",
-                     body={"keywords": list(keywords)})
+    body = {
+        "keywords": list(keywords),
+        "maxResults": 10,
+        "sortType": "general",
+        "noteType": "all",
+        "enrichSourcing": True,
+        "proxyConfiguration": {"useApifyProxy": True},
+        "deduplicateAcrossRuns": False,
+        "deduplicationNamespace": "",
+    }
+    start = _request(opener, "POST", f"{API}/actors/{ACTOR}/runs?token={token}", body=body)
     run = start.get("data") or {}
     run_id = run.get("id")
     if not run_id:

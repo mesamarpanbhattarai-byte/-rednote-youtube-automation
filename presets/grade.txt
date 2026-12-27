@@ -1,10 +1,10 @@
-# Colour grade preset (HQ) - one ffmpeg video filter per line.
+# Colour grade preset (Cinematic Clean) - one ffmpeg video filter per line.
 # Allowed: eq, curves, colorbalance, hue, unsharp, scale, pad, setsar, crop
-# First line: slight zoom-crop (outer 12% cropped, scaled back up by the render
-# step) — hides edge logos / corner watermarks / small creator overlays.
-crop=iw*0.88:ih*0.88:(iw-iw*0.88)/2:(ih-ih*0.88)/2
-eq=brightness=0.15:contrast=1.14:saturation=1.28:gamma=1.03
-colorbalance=rs=-0.08:gs=0.02:bs=0.10:rm=-0.05:gm=0.01:bm=0.06:rh=-0.03:gh=0:bh=0.04
-curves=all='0/0 0.25/0.19 0.5/0.53 0.75/0.85 1/1'
-hue=s=6
-unsharp=5:5:1.0
+# Style: gentle zoom-crop (outer 6%), filmic S-curve with lifted blacks,
+# cool shadows / warm highlights, restrained saturation and sharpness.
+crop=iw*0.94:ih*0.94:(iw-iw*0.94)/2:(ih-ih*0.94)/2
+eq=brightness=0.05:contrast=1.08:saturation=1.05:gamma=1.02
+colorbalance=rs=-0.03:gs=0.01:bs=0.05:rm=-0.02:gm=0:bm=0.03:rh=0.02:gh=0:bh=-0.01
+curves=all='0/0.02 0.25/0.23 0.5/0.51 0.75/0.79 1/1'
+hue=s=2
+unsharp=5:5:0.5

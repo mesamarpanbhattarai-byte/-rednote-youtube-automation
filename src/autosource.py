@@ -83,13 +83,27 @@ def enqueue_candidates(candidates, keeper, room, queue_txt="queue.txt", style="r
     queued = []
     qpath = Path(queue_txt)
     existing = qpath.read_text(encoding="utf-8") if qpath.exists() else ""
+    from .classifier import classify
+
+    routed = []
+    for c in candidates:
+        verdict = classify(c.get("title", "") + " " + c.get("url", ""))
+        if verdict["channel"] is None:
+            print(f"UNROUTED [{c.get('note_id')}] {verdict['reason']} - skipped (needs user decision)")
+            continue
+        c = {**c, "channel": verdict["channel"], "style": verdict["style"]}
+        routed.append(c)
+    candidates = routed
     with open(qpath, "a", encoding="utf-8") as fh:
         for i, c in enumerate(candidates):
+            cstyle = c.get("style", style)
+            cchan = c.get("channel", "main")
             if not keeper.is_known(c["url"]):
-                keeper.add_provided(c["url"], channel="main", style=style)
-            room.enqueue(c["url"], note_id=c["note_id"], style=style, priority=10 - i)
+                keeper.add_provided(c["url"], channel=cchan, style=cstyle)
+            room.enqueue(c["url"], note_id=c["note_id"], style=cstyle, channel=cchan, priority=10 - i)
             if c["url"] not in existing:
-                fh.write(f"[{style}] {c['url']}\n")
+                prefix = f"[{cstyle}] ch2: " if cchan == "ch2" else f"[{cstyle}] "
+                fh.write(f"{prefix}{c['url']}\n")
                 existing += c["url"]
             queued.append(c)
     return queued

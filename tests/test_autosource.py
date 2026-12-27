@@ -53,7 +53,7 @@ def test_enqueue_writes_queue_and_room(tmp_path):
     room = QueueRoom(path=tmp_path / "qr.json")
     qtxt = tmp_path / "queue.txt"
     qtxt.write_text("", encoding="utf-8")
-    cands = [{"video_id": "abcdefghijk", "title": "T", "url": "http://xhslink.com/o/AbC123xYz9",
+    cands = [{"video_id": "abcdefghijk", "title": "Roblox story in this town", "url": "http://xhslink.com/o/AbC123xYz9",
               "note_id": "yt_abcdefghijk", "duration_s": 120}]
     queued = enqueue_candidates(cands, keeper, room, queue_txt=str(qtxt))
     assert len(queued) == 1

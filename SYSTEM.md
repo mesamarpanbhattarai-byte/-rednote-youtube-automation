@@ -151,6 +151,14 @@ roblox/Chinese/skincare keywords: runs succeed, dataset always empty
 (actor broken or needs XHS login cookies) — `src/rednote_scout.py` kept
 for if it's fixed; YouTube autosource is the working path.
 
+## Video Identifier (auto-routing)
+`src/classifier.py` scores transcript/title keywords and routes each
+video to its locked channel: roblox (incl. horror) → main/roblox,
+funny fails/ranking/SFX → ch2/funny, anything else → unrouted (user
+decision, never guessed). Wired into autosource enqueue (unrouted
+skipped) and the preview builder's segments stage (queue-room item
+channel/style auto-corrected from the transcript).
+
 ## Daily commands
 - Verify system: `python -m src.verifier --out docs/channel-checklist.md`
 - Channel audit once: `python work/channel_audit_run.py --once`

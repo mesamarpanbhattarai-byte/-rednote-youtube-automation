@@ -21,6 +21,11 @@ def test_allow_long_overrides():
     assert ok
 
 
+def test_ch2_ranking_long_exempt():
+    assert evaluate(600, 720, 1280, allow_long=False, channel="ch2")[0]
+    assert not evaluate(600, 1280, 720, allow_long=False, channel="ch2")[0]  # still vertical
+
+
 def test_boundary_179():
     assert evaluate(179, 720, 1280, allow_long=False)[0]
     assert not evaluate(180, 720, 1280, allow_long=False)[0]

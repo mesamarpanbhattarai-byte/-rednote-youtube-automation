@@ -1,7 +1,7 @@
 import subprocess
 from pathlib import Path
 
-ALLOWED_FILTERS = {"eq", "curves", "colorbalance", "hue", "unsharp", "scale", "pad", "setsar", "crop"}
+ALLOWED_FILTERS = {"eq", "curves", "colorbalance", "hue", "unsharp", "scale", "pad", "setsar", "crop", "vignette", "noise"}
 
 
 class PresetError(Exception):

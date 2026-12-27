@@ -1,10 +1,14 @@
-# Colour grade preset (Cinematic Clean) - one ffmpeg video filter per line.
-# Allowed: eq, curves, colorbalance, hue, unsharp, scale, pad, setsar, crop
-# Style: gentle zoom-crop (outer 6%), filmic S-curve with lifted blacks,
-# cool shadows / warm highlights, restrained saturation and sharpness.
+# Colour grade preset (user spec Dec 27) - one ffmpeg filter per line.
+# Allowed: eq, curves, colorbalance, hue, unsharp, scale, pad, setsar, crop, vignette, noise
+# Spec -> ffmpeg: brightness 14 = eq 0.14; contrast 14 = 1.14; saturation 14 = 1.14;
+# sharpness 25 = unsharp 0.9; clarity 6 = gentle midtone S-curve;
+# all-colours hue 17 (degrees), saturation +10% (hue s=1.10), lightness -15 (gamma 0.97 + curve mids down);
+# vignette 6 = subtle PI/4; grain 6 = noise alls=6 (temporal).
 crop=iw*0.94:ih*0.94:(iw-iw*0.94)/2:(ih-ih*0.94)/2
-eq=brightness=0.05:contrast=1.08:saturation=1.05:gamma=1.02
+eq=brightness=0.14:contrast=1.14:saturation=1.14:gamma=0.97
 colorbalance=rs=-0.03:gs=0.01:bs=0.05:rm=-0.02:gm=0:bm=0.03:rh=0.02:gh=0:bh=-0.01
-curves=all='0/0.02 0.25/0.23 0.5/0.51 0.75/0.79 1/1'
-hue=s=2
-unsharp=5:5:0.5
+curves=all='0/0 0.25/0.21 0.5/0.47 0.75/0.81 1/1'
+hue=h=17:s=1.10
+unsharp=5:5:0.9
+vignette=PI/4
+noise=alls=6:allf=t

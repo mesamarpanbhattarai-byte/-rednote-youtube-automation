@@ -5,9 +5,9 @@
 # all-colours hue 17 (degrees), saturation +10% (hue s=1.10), lightness -15 (gamma 0.97 + curve mids down);
 # vignette 6 = subtle PI/4; grain 6 = noise alls=6 (temporal).
 crop=iw*0.94:ih*0.94:(iw-iw*0.94)/2:(ih-ih*0.94)/2
-eq=brightness=0.14:contrast=1.14:saturation=1.14:gamma=0.97
+eq=brightness=0.04:contrast=1.14:saturation=1.14:gamma=1.0
 colorbalance=rs=-0.03:gs=0.01:bs=0.05:rm=-0.02:gm=0:bm=0.03:rh=0.02:gh=0:bh=-0.01
-curves=all='0/0 0.25/0.21 0.5/0.47 0.75/0.81 1/1'
+curves=all='0/0 0.25/0.20 0.5/0.45 0.75/0.80 1/1'
 hue=h=17:s=1.10
 unsharp=5:5:0.9
 vignette=PI/4

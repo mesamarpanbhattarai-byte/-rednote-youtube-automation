@@ -23,7 +23,7 @@
   "title_over_60": {
    "id": "title_over_60",
    "title": "Title over 60 chars - truncated on mobile, keyword buried",
-   "count": 2,
+   "count": 3,
    "resolved": false,
    "resolve_note": "",
    "occurrences": [
@@ -36,6 +36,11 @@
      "ts": "2026-12-27T02:46:55.479280+00:00",
      "evidence": "Principal title 82+ chars",
      "video_id": ""
+    },
+    {
+     "ts": "2026-12-27T05:40:42.724133+00:00",
+     "evidence": "title=65: Roblox Glass Box Challenge: Girl Trapped on a Pole – Epic Re",
+     "video_id": "cbc152f367c2548c"
     }
    ]
   },
@@ -75,7 +80,7 @@
   "weak_hook_first30": {
    "id": "weak_hook_first30",
    "title": "First-30s hook weak - casual scroller leaves in ~5s",
-   "count": 1,
+   "count": 2,
    "resolved": false,
    "resolve_note": "",
    "occurrences": [
@@ -83,6 +88,11 @@
      "ts": "2026-12-27T02:46:55.479293+00:00",
      "evidence": "Principal original hook scored 40/100",
      "video_id": ""
+    },
+    {
+     "ts": "2026-12-27T03:57:12.931884+00:00",
+     "evidence": "hook=35 skip=0.49",
+     "video_id": "1f2ffa03c7fe4bbc"
     }
    ]
   },
@@ -157,6 +167,20 @@
     {
      "ts": "2026-12-27T02:46:55.479310+00:00",
      "evidence": "critics/research stages killed twice at 600s",
+     "video_id": ""
+    }
+   ]
+  },
+  "grade_too_bright": {
+   "id": "grade_too_bright",
+   "title": "Render washed out - brightness 0.14 too high",
+   "count": 1,
+   "resolved": false,
+   "resolve_note": "",
+   "occurrences": [
+    {
+     "ts": "2026-12-27T05:56:05.178313+00:00",
+     "evidence": "user: editing very much bright (golden ticket + glass box)",
      "video_id": ""
     }
    ]

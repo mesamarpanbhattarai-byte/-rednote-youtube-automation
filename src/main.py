@@ -222,6 +222,16 @@ def process_one(item, settings: Settings, state: State, workdir, deps: Deps | No
             pass  # counter is advisory here; the block gate below is the strict part
         stage = "voice"
         narration = deps.synthesize(script, settings.tts_voice, workdir / "voice")
+        # Always-on music bed: TEMPOREX - Numbers (user rule, assets/numbers.mp3).
+        try:
+            from .music import find_music, mix_bed
+
+            _music = find_music()
+            if _music is not None:
+                narration = mix_bed(narration, workdir / "narration-numbers.wav", _music)
+                print(f"[{item.note_id}] music bed: Numbers ({_music})")
+        except Exception as exc:  # noqa: BLE001 - bed is house rule but never blocks render
+            print(f"[{item.note_id}] Numbers bed skipped: {exc}")
         stage = "grade"
         # NOTE: must not equal the downloaded filename (rednote-api saves <note_id>.mp4
         # in this same directory) or ffmpeg refuses to overwrite its own input.

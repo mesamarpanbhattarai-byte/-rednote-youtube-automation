@@ -111,11 +111,32 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Auto-source trending Shorts into the queue")
     ap.add_argument("--limit", type=int, default=3)
     ap.add_argument("--queries", default=",".join(DEFAULT_QUERIES))
+    ap.add_argument("--rednote", action="store_true", help="scout RedNote trends via Apify instead of YouTube search")
     args = ap.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     from .keeper import Keeper
     from .queue_room import QueueRoom
 
+    keeper = Keeper("links-keeper.json")
+    room = QueueRoom(path="state/queue-room.json")
+    if args.rednote:
+        from .rednote_scout import scout
+
+        keywords = [q.strip() for q in args.queries.split(",") if q.strip()]
+        try:
+            candidates = scout(keywords)
+        except Exception as exc:
+            print(f"rednote scout failed: {exc}")
+            return 1
+        fresh = [c for c in candidates
+                 if not keeper.is_known(c["url"]) and room.get(c["note_id"]) is None][: args.limit]
+        queued = enqueue_candidates(fresh, keeper, room)
+        print(f"rednote autosource: {len(candidates)} found, {len(queued)} queued")
+        for c in queued:
+            print(f" QUEUED [{c['note_id']}] | {c['title'][:70]}")
+            print(f"   {c['url']}")
+        print(room.summary())
+        return 0
     service = _service_from_creds_file()
     candidates = search_candidates(service, queries=[q.strip() for q in args.queries.split(",") if q.strip()])
     keeper = Keeper("links-keeper.json")

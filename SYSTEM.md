@@ -110,6 +110,13 @@ spot, title words, engagement, publish hours) into `viral-patterns.md`,
 which the research-metadata prompt must apply. Eyes-skill deep dives
 (editing DNA, first-seconds pacing) complement the metrics pass.
 
+## Standing upload approval (user, Dec 27 2026)
+**Create and upload WITHOUT asking** - the user revoked per-video preview
+approval. Upload directly after ALL gates pass: mistake counter not
+blocking, critics/first-30/SEO applied, yuv420p delivery checks, Gaming
+category 15, synthetic disclosure on, keeper lock. Report link after.
+(Preview files are still rendered; they're just not gated on approval.)
+
 ## Mistake Counter (strict)
 `src/mistakes.py` + `mistakes.json`: every mistake is recorded with count +
 evidence. The brief (worst repeats first) is injected into rewrite and

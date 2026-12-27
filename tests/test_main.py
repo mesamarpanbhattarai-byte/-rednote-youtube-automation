@@ -12,7 +12,7 @@ def _settings():
 
 
 def _item():
-    return QueueItem(url="https://xhslink.com/aB3fXy", note_id="n1", raw_line="https://xhslink.com/aB3fXy")
+    return QueueItem(url="https://xhslink.com/aB3fXy", note_id="n1", raw_line="https://xhslink.com/aB3fXy", style="roblox")
 
 
 def test_process_one_happy_path_persists_youtube_id_before_archive(tmp_path):

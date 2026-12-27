@@ -133,6 +133,16 @@ in `process_one`. **Strict gate:** the same mistake 3x unresolved BLOCKS
 the upload stage (`mistake_blocked:<ids>`) until fixed + resolved.
 CLI: `python -m src.mistakes list|add <id> "<title>" "<evidence>"|resolve <id>|check`
 
+## Auto-sourcing (no pasting links)
+`python -m src.autosource` searches YouTube for sector Shorts
+("in this town roblox" etc.), keeps 25–179s, dedupes vs keeper + queue
+room, enqueues to inbox + queue.txt. Cloud pipeline (6h cron) processes.
+RedNote has NO search API (link-resolving only). The Apify actor
+`automation_studio/rednote-trend-forecaster` was tested Dec 27 with
+roblox/Chinese/skincare keywords: runs succeed, dataset always empty
+(actor broken or needs XHS login cookies) — `src/rednote_scout.py` kept
+for if it's fixed; YouTube autosource is the working path.
+
 ## Daily commands
 - Verify system: `python -m src.verifier --out docs/channel-checklist.md`
 - Channel audit once: `python work/channel_audit_run.py --once`

@@ -42,7 +42,7 @@
     "youtube_id": "mlWuihVPfkA"
   },
   "b6caa720abf3d55d": {
-    "attempts": 2,
+    "attempts": 3,
     "status": "failed",
     "reason": "download_failed",
     "youtube_id": null

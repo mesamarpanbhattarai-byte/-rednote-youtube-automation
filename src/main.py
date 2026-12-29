@@ -188,6 +188,20 @@ def process_one(item, settings: Settings, state: State, workdir, deps: Deps | No
                     script = fixed
             except Exception as exc:  # noqa: BLE001 - opening fixes are best-effort
                 print(f"[{item.note_id}] first30 fix skipped: {exc}")
+        # Retention Engine score (learned from Jack Craig/Zack): log weak scripts.
+        try:
+            from .retention_engine import score_script as _ret_score
+
+            _rep = _ret_score(script)
+            print(f"[{item.note_id}] retention score: {_rep['score']} issues={_rep['issues']}")
+            if _rep["score"] < 50:
+                from .mistakes import MistakeRegister
+
+                MistakeRegister().record(
+                    "retention_weak", "Script retention score under 50 (hook/comeback/loop rules)",
+                    evidence=f"score={_rep['score']} issues={_rep['issues'][:2]}", video_id=item.note_id)
+        except Exception:
+            pass
         stage = "metadata"
         metadata = None
         if deps.research_metadata is not None:

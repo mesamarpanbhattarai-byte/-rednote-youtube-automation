@@ -13,15 +13,19 @@ Usage:
 
 CATEGORIES = {
     "roblox": ["roblox", "blox", "bacon hair", "obby", "avatar", "spawn", "tycoon",
-               "noob", "builderman", "in this town", "town", "mansion", "principal"],
+               "noob", "builderman", "in this town", "town", "mansion", "principal",
+               "罗布乐思", "小镇", "房子", "邮递员"],
     "funny": ["funny", "fail", "fails", "laugh", "comedy", "prank", "ranking", "ranked",
-              "top 10", "countdown", "sfx", "vine boom", "slip", "fell", "crash"],
+              "top 10", "countdown", "sfx", "vine boom", "slip", "fell", "crash",
+              "搞笑", "爆笑", "失败"],
     "girls": ["girl", "princess", "makeup", "cute", "fashion", "salon", "doll", "sparkle"],
     "horror": ["ghost", "vampire", "scary", "haunted", "demon", "monster", "haunted house",
-               "creepy", "nightmare"],
-    "satisfying": ["satisfying", "asmr", "oddly", "relaxing", "slime", "kinetic sand", "perfect fit"],
-    "facts": ["did you know", "facts", "fact", "why", "mind blown", "science"],
-    "kids": ["nursery", "lullaby", "baby shark", "toddler", "kids song", "abc song", "phonics"],
+               "creepy", "nightmare", "鬼", "恐怖", "怪物", "吸血鬼"],
+    "satisfying": ["satisfying", "asmr", "oddly", "relaxing", "slime", "kinetic sand", "perfect fit",
+                   "解压", "舒适"],
+    "facts": ["did you know", "facts", "fact", "why", "mind blown", "science", "知识"],
+    "kids": ["nursery", "lullaby", "baby shark", "toddler", "kids song", "abc song", "phonics",
+             "儿歌", "宝宝", "幼儿"],
 }
 
 
@@ -30,11 +34,25 @@ def classify(text: str) -> dict:
     t = (text or "").lower()
     scores = {cat: sum(t.count(kw) for kw in kws) for cat, kws in CATEGORIES.items()}
     roblox, funny, girls, horror = scores["roblox"], scores["funny"], scores["girls"], scores["horror"]
+    satisfying = scores.get("satisfying", 0)
+    facts = scores.get("facts", 0)
 
     ranking_cues = sum(t.count(k) for k in ("ranking", "ranked", "top 10", "countdown", "#1", "number one"))
     if ranking_cues >= 1 and funny >= 1:
         cat, channel, style = "funny", "ch2", "funny"
         reason = f"ranking cues x{ranking_cues} + funny x{funny} -> ch2 ranking"
+    elif scores.get("kids", 0) >= 2:
+        cat, channel, style = "kids", None, None
+        reason = f"kids content x{scores['kids']} - blocked (not kid channel rule)"
+    elif satisfying >= 2 and roblox == 0:
+        cat, channel, style = "satisfying", "ch3", "faceless"
+        reason = f"satisfying x{satisfying} -> ch3 faceless"
+    elif facts >= 2 and roblox == 0 and funny == 0:
+        cat, channel, style = "facts", "ch3", "faceless"
+        reason = f"facts x{facts} -> ch3 faceless narration"
+    elif horror >= 2 and roblox == 0:
+        cat, channel, style = "horror", "ch3", "faceless"
+        reason = f"horror x{horror} (non-roblox) -> ch3 faceless"
     elif roblox >= 2 or (roblox >= 1 and horror >= 1):
         cat, channel, style = "roblox", "main", "roblox"
         reason = f"roblox x{roblox} horror x{horror} -> main roblox"

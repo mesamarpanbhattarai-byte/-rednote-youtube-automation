@@ -18,7 +18,7 @@ STYLES = {
             "vignette=PI/3\n"
             "noise=alls=2:allf=t"
         ),
-        "exposure_target": 0.44, "zoom_mode": "hooks",
+        "exposure_target": 0.44, "zoom_mode": "hooks", "caption_accent": "white",
         "orig_gain": 0.20, "music": True, "narration": True, "captions": "burned",
     },
     "pop_ranking": {
@@ -31,7 +31,7 @@ STYLES = {
             "vignette=PI/4\n"
             "noise=alls=3:allf=t"
         ),
-        "exposure_target": 0.48, "zoom_mode": "every",
+        "exposure_target": 0.48, "zoom_mode": "every", "caption_accent": "yellow",
         "orig_gain": 0.35, "music": True, "narration": True, "captions": "burned",
     },
     "horror_dark": {
@@ -45,7 +45,7 @@ STYLES = {
             "vignette=PI/5\n"
             "noise=alls=10:allf=t"
         ),
-        "exposure_target": 0.34, "zoom_mode": "hooks",
+        "exposure_target": 0.34, "zoom_mode": "hooks", "caption_accent": "white",
         "orig_gain": 0.25, "music": True, "narration": True, "captions": "burned",
     },
     "satisfying_clean": {
@@ -55,7 +55,7 @@ STYLES = {
             "eq=brightness=0.0:contrast=1.03:saturation=1.05:gamma=1.0\n"
             "unsharp=5:5:0.3"
         ),
-        "exposure_target": 0.46, "zoom_mode": "none",
+        "exposure_target": 0.46, "zoom_mode": "none", "caption_accent": "white",
         "orig_gain": 1.0, "music": False, "narration": False, "captions": "none",
     },
 }

@@ -7,6 +7,8 @@ applies those fixes to the opening segments only — timestamps and
 everything after 30s stay untouched, so the video never breaks.
 """
 
+import re
+
 CURIOSITY_WORDS = {"why", "how", "secret", "mystery", "never", "finally", "suddenly", "what", "happens"}
 PAYOFF_WORDS = {"banned", "chaos", "freaked", "broke", "shocking", "surprise", "panic", "secret", "mystery", "busted", "win", "free"}
 
@@ -27,6 +29,9 @@ def hook_score(script) -> int:
     if any(w in head_text for w in PAYOFF_WORDS):
         score += 10
     if "!" in first or any(ch.isdigit() for ch in first):
+        score += 10
+    # Jack Craig money/stakes pattern: $ amounts, %, millions, earnings
+    if re.search(r"(\$|€|%|million|billion|thousand|earn|revenue|profit)", first, re.I):
         score += 10
     if len(first_words) > 12:
         score -= 10

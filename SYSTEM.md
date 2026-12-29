@@ -174,6 +174,13 @@ decision, never guessed). Wired into autosource enqueue (unrouted
 skipped) and the preview builder's segments stage (queue-room item
 channel/style auto-corrected from the transcript).
 
+## Quality Level-Up (Dec 29, from Jack Craig + Zack learnings)
+- Retention Engine v2: PROOF beat required at 55-80% (numbers/results
+  language) + auto-fix appending evidence clause from script numbers.
+- First-30 hook scoring: money/stakes pattern ($, %, millions) bonus.
+- SEO: question titles earn a click bonus (open-loop curiosity).
+- Captions: per-style accent (pop_ranking = yellow karaoke, others white).
+
 ## Viral Formula (permanent memory - Jack Craig + Zack D. Films)
 Saved to Iconik harness memory (space: Viral Formula) Dec 29. Apply to
 EVERY script/metadata before upload:

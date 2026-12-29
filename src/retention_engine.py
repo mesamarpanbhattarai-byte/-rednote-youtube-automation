@@ -65,6 +65,11 @@ def score_script(script) -> dict:
     if first_words and overlap == 0:
         issues.append("[COMEBACK] mid-video never restates the opening question (ideation dip unused)")
         score -= 15
+    # PROOF beat near 55-75% (Jack Craig: screen/data proof = credibility peak)
+    proof_zone = [s for s in script if total_dur * 0.55 <= (s.start + s.end) / 2 <= total_dur * 0.8]
+    if proof_zone and not re.search(r"(\$|\d+%|\d+(\.\d+)?\s*(views|dollars|days|months|subscribers|seconds|hours)|\bproof\b|\bresults?\b|\bdata\b)", " ".join(s.english_text for s in proof_zone), re.I):
+        issues.append("[PROOF] no evidence/result beat in the 55-80% zone (numbers, %, days, results)")
+        score -= 10
     # PAYOFF + LOOP ending
     last_words = set(_words(script[-1].english_text))
     if first_words and not (first_words & last_words) and not re.search(r"(back|again|that('|’)s how|ends)", script[-1].english_text, re.I):
@@ -96,6 +101,16 @@ def apply_retention_fixes(script):
         script[mid_idx] = ScriptSegment(
             script[mid_idx].start, script[mid_idx].end,
             f"Remember the question: {core}? {mid_text[0].lower() + mid_text[1:] if mid_text else mid_text}")
+    # PROOF beat: if the 55-80% zone lacks numbers/results language, append
+    # an evidence clause built from numbers already present in the script.
+    zone = [s for s in script if total_dur * 0.55 <= (s.start + s.end) / 2 <= total_dur * 0.8]
+    zone_text = " ".join(s.english_text for s in zone)
+    if zone and not re.search(r"(\$|\d+%|\d+(\.\d+)?\s*(views|dollars|days|months|subscribers|seconds|hours)|\bproof\b|\bresults?\b|\bdata\b)", zone_text, re.I):
+        nums = re.findall(r"\$?\d[\d,.]*\s*[%$]?", " ".join(s.english_text for s in script))
+        proof = f" And the proof is right there in the numbers{': ' + nums[0] if nums else ''}."
+        zi = script.index(zone[-1])
+        script[zi] = ScriptSegment(zone[-1].start, zone[-1].end,
+                                   (zone[-1].english_text or "").rstrip(".!") + proof)
     # loop callback on final segment
     last = script[-1]
     if not re.search(r"(back to|right where we started|full circle)", last.english_text or "", re.I):

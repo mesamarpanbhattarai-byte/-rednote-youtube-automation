@@ -253,10 +253,26 @@ def process_one(item, settings: Settings, state: State, workdir, deps: Deps | No
         # NOTE: must not equal the downloaded filename (rednote-api saves <note_id>.mp4
         # in this same directory) or ffmpeg refuses to overwrite its own input.
         rendered = workdir / f"{item.note_id}-graded.mp4"
+        _style = None
+        try:
+            from .editing_styles import STYLES as _STYLES
+            from .editing_styles import resolve_style as _resolve_style
+
+            _style = _resolve_style(getattr(item, "channel", "main"),
+                                    " ".join(s.english_text for s in (script or [])[:4]))
+        except Exception:
+            _style = None
         try:
             from .captions import write_ass as _write_ass
 
-            _ass = _write_ass(script, workdir / "captions.ass")
+            _accent = "white"
+            try:
+                from .editing_styles import STYLES as _ST2
+
+                _accent = _ST2.get(_style or "", {}).get("caption_accent", "white")
+            except Exception:
+                pass
+            _ass = _write_ass(script, workdir / "captions.ass", accent=_accent)
         except Exception:
             _ass = None
         try:

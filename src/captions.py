@@ -15,7 +15,8 @@ def _ts(seconds: float) -> str:
     return f"{h}:{m:02d}:{s:05.2f}"
 
 
-def build_ass(script, play_res_x=2160, play_res_y=3840) -> str:
+def build_ass(script, play_res_x=2160, play_res_y=3840, accent="white") -> str:
+    primary = "&H0000FFFF" if accent == "yellow" else "&H00FFFFFF"
     lines = [
         "[Script Info]",
         "ScriptType: v4.00+",
@@ -26,7 +27,7 @@ def build_ass(script, play_res_x=2160, play_res_y=3840) -> str:
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, "
         "BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, "
         "BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
-        f"Style: Default,Arial,{max(32, play_res_y // 28)},&H00FFFFFF,&H0000FFFF,&H00000000,&H64000000,"
+        f"Style: Default,Arial,{max(32, play_res_y // 28)},{primary},&H0000FFFF,&H00000000,&H64000000,"
         "-1,0,0,0,100,100,0,0,1,4,2,2,60,60,140,1",
         "",
         "[Events]",
@@ -42,8 +43,8 @@ def build_ass(script, play_res_x=2160, play_res_y=3840) -> str:
     return "\n".join(lines) + "\n"
 
 
-def write_ass(script, path) -> Path:
+def write_ass(script, path, accent="white") -> Path:
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(build_ass(script), encoding="utf-8")
+    p.write_text(build_ass(script, accent=accent), encoding="utf-8")
     return p

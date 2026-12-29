@@ -113,6 +113,9 @@ def score_seo(metadata, keywords: list[str] | None = None) -> dict:
     if "#" not in desc:
         issues.append("[HASHTAGS] no hashtags in description - end with 3-5 niche hashtags")
         score -= 5
+    # Zack/Jack pattern: question titles earn the click (open-loop curiosity)
+    if "?" in title:
+        score = min(100, score + 5)
     return {"score": max(0, score), "issues": issues, "primary_keyword": kw}
 
 

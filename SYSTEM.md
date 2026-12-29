@@ -166,6 +166,23 @@ decision, never guessed). Wired into autosource enqueue (unrouted
 skipped) and the preview builder's segments stage (queue-room item
 channel/style auto-corrected from the transcript).
 
+## Viral Formula (permanent memory - Jack Craig + Zack D. Films)
+Saved to Iconik harness memory (space: Viral Formula) Dec 29. Apply to
+EVERY script/metadata before upload:
+- **Hook (0-3s):** stakes/money/question in the very first line - never a
+  greeting or slow intro. Premise contract by ~9s, first real content by 15s.
+- **Ideation curve:** Hook 0-10% -> Conflict peak ~30% -> Comeback dip ~50%
+  (restate the core question in new words) -> Rising action -> Payoff spike
+  85-100% + seamless loop ending (final frame flows into first frame).
+- **Completion compulsion:** title is an open-loop QUESTION (+emoji);
+  do not answer it before the final 15%.
+- **Density:** narration ~200 words/min, no dead pauses; a visual change
+  (cut/zoom/caption) at least every ~4s; 1-3 word karaoke captions.
+- **Universal relatability:** everyday body/machine/school/money topics
+  everyone has lived - abstract niche-only topics underperform.
+- **Proof beats:** real screen/data proof moments mid-video (analytics,
+  results) = credibility peaks; comeback restate near 60% re-hooks drift.
+
 ## Daily commands
 - Verify system: `python -m src.verifier --out docs/channel-checklist.md`
 - Channel audit once: `python work/channel_audit_run.py --once`

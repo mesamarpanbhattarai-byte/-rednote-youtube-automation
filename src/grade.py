@@ -32,6 +32,37 @@ def _zoom_crop_expr(zoom_windows) -> str:
     return (f"crop='iw*{factor}':ih*{factor}:(iw-iw*{factor})/2:(ih-ih*{factor})/2:eval=frame")
 
 
+def compute_brightness(yavg: float, target: float = 0.44) -> float:
+    """Auto-exposure: shift brightness so measured luma lands near target.
+
+    Clamp keeps corrections sane (-0.18..+0.08): already-bright sources get
+    pulled DOWN instead of blown out by a fixed +brightness (user complaint).
+    """
+    return max(-0.18, min(0.08, target - float(yavg)))
+
+
+def probe_luma(video, frames: int = 60) -> float | None:
+    """Mean luminance (0..1) sampled over the first `frames` frames."""
+    import re
+
+    r = subprocess.run(
+        ["ffmpeg", "-hide_banner", "-i", str(video),
+         "-vf", f"signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-",
+         "-frames:v", str(frames), "-f", "null", "-"],
+        capture_output=True, text=True, timeout=300,
+    )
+    vals = [float(x) for x in re.findall(r"lavfi\.signalstats\.YAVG=([0-9.]+)", r.stdout + r.stderr)]
+    return (sum(vals) / len(vals) / 255.0) if vals else None
+
+
+def _with_brightness(preset_text: str, brightness: float) -> str:
+    import re as _re
+
+    if _re.search(r"brightness=[-\d.]+", preset_text or ""):
+        return _re.sub(r"brightness=[-\d.]+", f"brightness={brightness:.3f}", preset_text, count=1)
+    return (preset_text or "") + f"\neq=brightness={brightness:.3f}"
+
+
 def build_command(video, narration, out, preset_text: str, ass_path=None, zoom_windows=None, duration_s: float = 0) -> list[str]:
     chain = build_filterchain(preset_text)
     if zoom_windows:
@@ -59,10 +90,21 @@ def build_command(video, narration, out, preset_text: str, ass_path=None, zoom_w
     ]
 
 
-def render(video, narration, out, preset_text: str, ass_path=None, zoom_windows=None) -> Path:
+def render(video, narration, out, preset_text: str = None, ass_path=None, zoom_windows=None, style=None, script=None) -> Path:
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     duration_s = 0.0
+    exposure_target = 0.44
+    if style is not None:
+        from .editing_styles import STYLES, zoom_windows_for
+
+        spec = STYLES[style]
+        preset_text = spec["preset"]
+        exposure_target = spec.get("exposure_target", 0.44)
+        if zoom_windows is None and script:
+            zoom_windows = zoom_windows_for(style, script)
+    if preset_text is None:
+        preset_text = Path("presets/grade.txt").read_text(encoding="utf-8")
     try:
         probe = subprocess.run(
             ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(video)],
@@ -71,9 +113,17 @@ def render(video, narration, out, preset_text: str, ass_path=None, zoom_windows=
         duration_s = float((probe.stdout or "0").strip().splitlines()[0])
     except Exception:
         duration_s = 0.0
+    # Measured auto-exposure (skill rule: grade on purpose, measured):
+    # replace fixed brightness with a per-video luma correction.
+    try:
+        _yavg = probe_luma(video)
+        if _yavg is not None:
+            preset_text = _with_brightness(preset_text, compute_brightness(_yavg, target=exposure_target))
+            print(f"auto-exposure: source YAVG={_yavg:.2f} -> brightness={compute_brightness(_yavg, target=exposure_target):.3f} (target {exposure_target})")
+    except Exception:
+        pass
     cmd = build_command(video, narration, out, preset_text, ass_path=ass_path,
                         zoom_windows=zoom_windows, duration_s=duration_s)
-    # subtitles filter resolves relative to cwd; run beside the output file.
     subprocess.run(cmd, capture_output=True, text=True, check=True, timeout=3600, cwd=str(out.parent))
     return out
 

@@ -82,7 +82,7 @@ def default_deps() -> Deps:
         extract_frames=lambda video, out_dir: extract_frames(video, out_dir),
         rewrite_script=lambda segs, frames, key: rewrite_script(segs, frames, key),
         synthesize=lambda script, voice, out_dir: synthesize(script, voice, out_dir),
-        render=lambda video, narration, out, preset: render(video, narration, out, preset),
+        render=lambda video, narration, out, preset, **kw: render(video, narration, out, preset, **kw),
         make_metadata=lambda script, key: make_metadata(script, key),
         upload=lambda path, md, settings: upload_video(path, md, creds=settings),
         archive=lambda path, cookie=None: archive_to_terabox(path, cookie),
@@ -259,6 +259,13 @@ def process_one(item, settings: Settings, state: State, workdir, deps: Deps | No
             _ass = _write_ass(script, workdir / "captions.ass")
         except Exception:
             _ass = None
+        try:
+            from .editing_styles import resolve_style as _resolve_style
+
+            _style = _resolve_style(getattr(item, "channel", "main"),
+                                    " ".join(s.english_text for s in (script or [])[:4]))
+        except Exception:
+            _style = None
         _zooms = []
         if script:
             _zooms = [(float(script[0].start), float(script[0].end)),
@@ -266,7 +273,7 @@ def process_one(item, settings: Settings, state: State, workdir, deps: Deps | No
                       (float(script[-1].start), float(script[-1].end))]
         try:
             rendered = deps.render(video, narration, rendered, deps.preset_text,
-                                   ass_path=_ass, zoom_windows=_zooms)
+                                   ass_path=_ass, zoom_windows=_zooms, style=_style, script=script)
         except TypeError:
             rendered = deps.render(video, narration, rendered, deps.preset_text)
         # Whole-video critic: loudness auto-fix + issue report (best-effort).

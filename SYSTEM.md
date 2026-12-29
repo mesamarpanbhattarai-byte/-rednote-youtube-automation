@@ -158,6 +158,14 @@ roblox/Chinese/skincare keywords: runs succeed, dataset always empty
 (actor broken or needs XHS login cookies) — `src/rednote_scout.py` kept
 for if it's fixed; YouTube autosource is the working path.
 
+## Editing Styles (feel matters - user, Dec 29)
+`src/editing_styles.py` - every render uses a named style with a recipe
+(filterchain + exposure target + zoom mode + audio mix), routed by
+channel/hint: main = Cinematic Realistic, ch2 = Pop Ranking,
+horror hints = Horror Dark, satisfying = Clean passthrough (original
+sound full). Auto-exposure measures source luma per video and lands it
+on the style target (no more fixed-brightness blowout).
+
 ## Video Identifier (auto-routing)
 `src/classifier.py` scores transcript/title keywords and routes each
 video to its locked channel: roblox (incl. horror) → main/roblox,

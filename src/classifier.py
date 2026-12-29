@@ -19,6 +19,9 @@ CATEGORIES = {
     "girls": ["girl", "princess", "makeup", "cute", "fashion", "salon", "doll", "sparkle"],
     "horror": ["ghost", "vampire", "scary", "haunted", "demon", "monster", "haunted house",
                "creepy", "nightmare"],
+    "satisfying": ["satisfying", "asmr", "oddly", "relaxing", "slime", "kinetic sand", "perfect fit"],
+    "facts": ["did you know", "facts", "fact", "why", "mind blown", "science"],
+    "kids": ["nursery", "lullaby", "baby shark", "toddler", "kids song", "abc song", "phonics"],
 }
 
 

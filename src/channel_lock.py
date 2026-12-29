@@ -10,6 +10,7 @@ import os
 LOCKS = {
     "main": {"style": "roblox", "format": "shorts"},
     "ch2": {"style": "funny", "format": "ranking_long"},
+    "ch3": {"style": "faceless", "format": "faceless_mix"},
 }
 
 

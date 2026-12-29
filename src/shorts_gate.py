@@ -11,11 +11,11 @@ MAX_SHORT_S = 179.0
 
 
 def evaluate(duration_s: float, width: int, height: int, allow_long: bool | None = None, channel: str = "main") -> tuple[bool, str]:
-    # ch2 ranking long-form is exempt from the Shorts gate (user rule: ch1 Shorts only).
-    if (channel or "main") == "ch2":
+    # ch2 ranking long-form + ch3 faceless mix are exempt from the Shorts gate.
+    if (channel or "main") in ("ch2", "ch3"):
         if width and height and width >= height:
-            return False, f"ch2 ranking must still be vertical: {width}x{height}"
-        return True, "ch2 ranking long-form exempt from Shorts gate"
+            return False, f"{channel} faceless/ranking must still be vertical: {width}x{height}"
+        return True, f"{channel} long/mixed format exempt from Shorts gate"
     if allow_long is None:
         allow_long = os.environ.get("ALLOW_LONG", "").lower() in ("1", "true", "yes")
     if allow_long:

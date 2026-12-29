@@ -24,12 +24,19 @@ def build_filterchain(preset_text: str) -> str:
 
 
 def _zoom_crop_expr(zoom_windows) -> str:
-    """Time-varying crop: punch in (0.80) inside zoom windows, else 0.94 base."""
+    """Time-varying punch-in: dynamic scale (per-frame eval) scales up inside
+    zoom windows (1/0.80) vs base (1/0.94), then fixed center crop to output.
+
+    Newer ffmpeg crop evaluates w/h only at init (no eval option), so the
+    per-frame zoom is done on scale and crop stays constant 2160x3840.
+    """
     if not zoom_windows:
         return "crop=iw*0.94:ih*0.94:(iw-iw*0.94)/2:(ih-ih*0.94)/2"
     conds = "+".join(f"between(t,{float(a):.2f},{float(b):.2f})" for a, b in zoom_windows)
     factor = f"(if({conds},0.80,0.94))"
-    return (f"crop='iw*{factor}':ih*{factor}:(iw-iw*{factor})/2:(ih-ih*{factor})/2:eval=frame")
+    return (f"scale=w='iw*max(2160/iw,3840/ih)/{factor}':"
+            f"h='ih*max(2160/iw,3840/ih)/{factor}':eval=frame,"
+            f"crop=2160:3840:(iw-2160)/2:(ih-3840)/2")
 
 
 def compute_brightness(yavg: float, target: float = 0.44) -> float:
@@ -79,14 +86,14 @@ def build_command(video, narration, out, preset_text: str, ass_path=None, zoom_w
     crf = "20" if duration_s and duration_s > 180 else "17"
     return [
         "ffmpeg", "-y",
-        "-i", str(video),
-        "-i", str(narration),
+        "-i", str(Path(video).resolve()),
+        "-i", str(Path(narration).resolve()),
         "-vf", vf,
         "-map", "0:v", "-map", "1:a",
         "-c:v", "libx264", "-preset", "medium", "-crf", crf,
         "-c:a", "aac", "-shortest",
         "-movflags", "+faststart",
-        str(out),
+        str(Path(out).resolve()),
     ]
 
 

@@ -23,8 +23,20 @@ def build_filterchain(preset_text: str) -> str:
     return ",".join(tokens)
 
 
-def build_command(video, narration, out, preset_text: str, ass_path=None) -> list[str]:
+def _zoom_crop_expr(zoom_windows) -> str:
+    """Time-varying crop: punch in (0.80) inside zoom windows, else 0.94 base."""
+    if not zoom_windows:
+        return "crop=iw*0.94:ih*0.94:(iw-iw*0.94)/2:(ih-ih*0.94)/2"
+    conds = "+".join(f"between(t,{float(a):.2f},{float(b):.2f})" for a, b in zoom_windows)
+    factor = f"(if({conds},0.80,0.94))"
+    return (f"crop='iw*{factor}':ih*{factor}:(iw-iw*{factor})/2:(ih-ih*{factor})/2:eval=frame")
+
+
+def build_command(video, narration, out, preset_text: str, ass_path=None, zoom_windows=None, duration_s: float = 0) -> list[str]:
     chain = build_filterchain(preset_text)
+    if zoom_windows:
+        tokens = [t for t in chain.split(",") if not t.startswith("crop=")]
+        chain = ",".join(tokens + [_zoom_crop_expr(zoom_windows)])
     # 4K always (user rule): upscale to 2160x3840 - YouTube processing/quality
     # ladder favors higher-res masters; sharpening in preset keeps edges crisp.
     vf = f"{chain},scale=2160:3840:force_original_aspect_ratio=decrease,pad=2160:3840"
@@ -32,23 +44,49 @@ def build_command(video, narration, out, preset_text: str, ass_path=None) -> lis
         # Captions burned from script ASS (file sits beside output; cwd=out parent)
         vf += f",subtitles='{Path(ass_path).name}'"
     vf += ",format=yuv420p"
+    # Adaptive quality: long masters stay 4K but CRF 20 keeps files sane.
+    crf = "20" if duration_s and duration_s > 180 else "17"
     return [
         "ffmpeg", "-y",
         "-i", str(video),
         "-i", str(narration),
         "-vf", vf,
         "-map", "0:v", "-map", "1:a",
-        "-c:v", "libx264", "-preset", "medium", "-crf", "17",
+        "-c:v", "libx264", "-preset", "medium", "-crf", crf,
         "-c:a", "aac", "-shortest",
         "-movflags", "+faststart",
         str(out),
     ]
 
 
-def render(video, narration, out, preset_text: str, ass_path=None) -> Path:
+def render(video, narration, out, preset_text: str, ass_path=None, zoom_windows=None) -> Path:
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    cmd = build_command(video, narration, out, preset_text, ass_path=ass_path)
+    duration_s = 0.0
+    try:
+        probe = subprocess.run(
+            ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(video)],
+            capture_output=True, text=True, timeout=120,
+        )
+        duration_s = float((probe.stdout or "0").strip().splitlines()[0])
+    except Exception:
+        duration_s = 0.0
+    cmd = build_command(video, narration, out, preset_text, ass_path=ass_path,
+                        zoom_windows=zoom_windows, duration_s=duration_s)
     # subtitles filter resolves relative to cwd; run beside the output file.
-    subprocess.run(cmd, capture_output=True, text=True, check=True, timeout=1800, cwd=str(out.parent))
+    subprocess.run(cmd, capture_output=True, text=True, check=True, timeout=3600, cwd=str(out.parent))
+    return out
+
+
+def compress_for_upload(path, max_mb: float = 200.0) -> Path:
+    """Transcode oversized masters to CRF 26 (YouTube recompresses anyway)."""
+    path = Path(path)
+    if path.stat().st_size <= max_mb * 1e6:
+        return path
+    out = path.with_name(path.stem + "-upload.mp4")
+    subprocess.run(
+        ["ffmpeg", "-y", "-i", str(path), "-c:v", "libx264", "-preset", "fast", "-crf", "26",
+         "-pix_fmt", "yuv420p", "-c:a", "copy", str(out)],
+        capture_output=True, text=True, check=True, timeout=3600,
+    )
     return out

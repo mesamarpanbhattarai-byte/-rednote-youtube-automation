@@ -252,7 +252,33 @@ def process_one(item, settings: Settings, state: State, workdir, deps: Deps | No
         stage = "grade"
         # NOTE: must not equal the downloaded filename (rednote-api saves <note_id>.mp4
         # in this same directory) or ffmpeg refuses to overwrite its own input.
-        rendered = deps.render(video, narration, workdir / f"{item.note_id}-graded.mp4", deps.preset_text)
+        rendered = workdir / f"{item.note_id}-graded.mp4"
+        try:
+            from .captions import write_ass as _write_ass
+
+            _ass = _write_ass(script, workdir / "captions.ass")
+        except Exception:
+            _ass = None
+        _zooms = []
+        if script:
+            _zooms = [(float(script[0].start), float(script[0].end)),
+                      (float(script[len(script) // 2].start), float(script[len(script) // 2].end)),
+                      (float(script[-1].start), float(script[-1].end))]
+        try:
+            rendered = deps.render(video, narration, rendered, deps.preset_text,
+                                   ass_path=_ass, zoom_windows=_zooms)
+        except TypeError:
+            rendered = deps.render(video, narration, rendered, deps.preset_text)
+        # Whole-video critic: loudness auto-fix + issue report (best-effort).
+        try:
+            from .video_critic import critique_and_fix
+
+            _final, _report = critique_and_fix(rendered, script)
+            print(f"[{item.note_id}] video critic issues: {[i['code'] for i in _report['issues']]}")
+            if Path(_final) != Path(rendered) and Path(_final).exists():
+                rendered = _final
+        except Exception as exc:  # noqa: BLE001
+            print(f"[{item.note_id}] video critic skipped: {exc}")
         # Strict: unplayable pixel format must never reach upload (yuv444 incident).
         try:
             import subprocess as _sp

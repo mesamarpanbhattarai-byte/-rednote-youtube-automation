@@ -97,6 +97,24 @@ def build_command(video, narration, out, preset_text: str, ass_path=None, zoom_w
     ]
 
 
+def _run_bg_friendly(cmd, cwd=None, timeout=3600):
+    """Run ffmpeg at BelowNormal priority so renders never starve the
+    desktop (mouse cursor / UI stay smooth during long 4K encodes).
+    Permanent fix for cursor lag during grading (user, Dec 30)."""
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                            text=True, cwd=cwd)
+    try:
+        import ctypes
+
+        ctypes.windll.kernel32.SetPriorityClass(int(proc._handle), 0x00004000)  # BELOW_NORMAL
+    except Exception:
+        pass
+    out, err = proc.communicate(timeout=timeout)
+    if proc.returncode != 0:
+        raise subprocess.CalledProcessError(proc.returncode, cmd, output=out, stderr=err)
+    return out, err
+
+
 def render(video, narration, out, preset_text: str = None, ass_path=None, zoom_windows=None, style=None, script=None) -> Path:
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -135,7 +153,7 @@ def render(video, narration, out, preset_text: str = None, ass_path=None, zoom_w
         pass
     cmd = build_command(video, narration, out, preset_text, ass_path=ass_path,
                         zoom_windows=zoom_windows, duration_s=duration_s)
-    subprocess.run(cmd, capture_output=True, text=True, check=True, timeout=3600, cwd=str(out.parent))
+    _run_bg_friendly(cmd, timeout=3600, cwd=str(out.parent))
     return out
 
 
@@ -145,9 +163,9 @@ def compress_for_upload(path, max_mb: float = 200.0) -> Path:
     if path.stat().st_size <= max_mb * 1e6:
         return path
     out = path.with_name(path.stem + "-upload.mp4")
-    subprocess.run(
+    _run_bg_friendly(
         ["ffmpeg", "-y", "-i", str(path), "-c:v", "libx264", "-preset", "fast", "-crf", "26",
          "-pix_fmt", "yuv420p", "-c:a", "copy", str(out)],
-        capture_output=True, text=True, check=True, timeout=3600,
+        timeout=3600,
     )
     return out

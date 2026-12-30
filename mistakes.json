@@ -76,7 +76,7 @@
   "thin_description": {
    "id": "thin_description",
    "title": "Description under ~600 chars, weak for search",
-   "count": 2,
+   "count": 3,
    "resolved": false,
    "resolve_note": "",
    "occurrences": [
@@ -89,15 +89,20 @@
      "ts": "2026-12-27T07:37:11.141126+00:00",
      "evidence": "desc_len=299",
      "video_id": "f29decc9919993d9"
+    },
+    {
+     "ts": "2026-12-30T03:50:44.363826+00:00",
+     "evidence": "desc_len=462",
+     "video_id": "2YbpHkWJGkV"
     }
    ]
   },
   "weak_hook_first30": {
    "id": "weak_hook_first30",
    "title": "First-30s hook weak - casual scroller leaves in ~5s",
-   "count": 5,
-   "resolved": true,
-   "resolve_note": "Ai2 hook fixed and verified 65 (skip 0.18) in first30 stage; re-arms on next weak hook",
+   "count": 6,
+   "resolved": false,
+   "resolve_note": "",
    "occurrences": [
     {
      "ts": "2026-12-27T02:46:55.479293+00:00",
@@ -123,6 +128,11 @@
      "ts": "2026-12-27T11:35:50.226967+00:00",
      "evidence": "hook=55 skip=0.23",
      "video_id": "144ed0c1c4268abb"
+    },
+    {
+     "ts": "2026-12-30T03:42:13.948419+00:00",
+     "evidence": "hook=55 skip=0.23",
+     "video_id": "2YbpHkWJGkV"
     }
    ]
   },

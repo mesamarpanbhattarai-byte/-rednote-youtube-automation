@@ -2,7 +2,9 @@
 
 Flat one-preset grading has no feel and plays no role in retention.
 Styles are complete recipes: filterchain + auto-exposure target +
-punch-zoom mode + audio mix (original gain / music / narration) + captions.
+punch-zoom mode + audio mix (narration + Numbers only) + captions.
+STRICT SOURCE MUTE (user rule, Dec 30): orig_gain is 0.0 in EVERY style -
+the downloaded RedNote video's own audio never enters the mix.
 Routed per channel by resolve_style(); per-item hints win (satisfying/horror).
 """
 
@@ -19,7 +21,7 @@ STYLES = {
             "noise=alls=2:allf=t"
         ),
         "exposure_target": 0.44, "zoom_mode": "hooks", "caption_accent": "white",
-        "orig_gain": 0.20, "music": True, "narration": True, "captions": "burned",
+        "orig_gain": 0.0, "music": True, "narration": True, "captions": "burned",
     },
     "pop_ranking": {
         "preset": (
@@ -32,7 +34,7 @@ STYLES = {
             "noise=alls=3:allf=t"
         ),
         "exposure_target": 0.48, "zoom_mode": "every", "caption_accent": "yellow",
-        "orig_gain": 0.35, "music": True, "narration": True, "captions": "burned",
+        "orig_gain": 0.0, "music": True, "narration": True, "captions": "burned",
     },
     "horror_dark": {
         "preset": (
@@ -46,7 +48,7 @@ STYLES = {
             "noise=alls=10:allf=t"
         ),
         "exposure_target": 0.34, "zoom_mode": "hooks", "caption_accent": "white",
-        "orig_gain": 0.25, "music": True, "narration": True, "captions": "burned",
+        "orig_gain": 0.0, "music": True, "narration": True, "captions": "burned",
     },
     "satisfying_clean": {
         # Skill rule: footage passes through untouched - grade on purpose only.
@@ -56,7 +58,7 @@ STYLES = {
             "unsharp=5:5:0.3"
         ),
         "exposure_target": 0.46, "zoom_mode": "none", "caption_accent": "white",
-        "orig_gain": 1.0, "music": False, "narration": False, "captions": "none",
+        "orig_gain": 0.0, "music": False, "narration": False, "captions": "none",
     },
 }
 

@@ -19,6 +19,7 @@ def test_every_style_has_recipe():
         assert "eq=" in spec["preset"], name
         assert 0 < spec["exposure_target"] < 1
         assert spec["zoom_mode"] in ("hooks", "every", "none")
+        assert spec["orig_gain"] == 0.0  # strict source mute (Dec 30)
 
 
 def test_zoom_windows_modes():

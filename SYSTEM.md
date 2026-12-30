@@ -162,9 +162,19 @@ for if it's fixed; YouTube autosource is the working path.
 `src/editing_styles.py` - every render uses a named style with a recipe
 (filterchain + exposure target + zoom mode + audio mix), routed by
 channel/hint: main = Cinematic Realistic, ch2 = Pop Ranking,
-horror hints = Horror Dark, satisfying = Clean passthrough (original
-sound full). Auto-exposure measures source luma per video and lands it
-on the style target (no more fixed-brightness blowout).
+horror hints = Horror Dark, satisfying = Clean passthrough. Auto-exposure
+measures source luma per video and lands it on the style target (no more
+fixed-brightness blowout).
+
+**STRICT SOURCE MUTE (user, Dec 30 - supersedes "keep original sound"):**
+the freshly downloaded RedNote video's own audio is NEVER mixed into the
+final render (two sounds playing at once = complaint). Enforced in 3
+layers: `mix_original()` in `src/music.py` never decodes the source and
+raises on gain>0; every style has `orig_gain=0.0`; `render()` refuses any
+style with orig_gain!=0. Final audio = narration + Numbers bed only.
+`muted_copy()`/`is_silent()` in music.py provide a silent-track copy and
+verification. Preview cache always regenerates final audio (no stale
+source-BGM mixes).
 
 ## Video Identifier (auto-routing)
 `src/classifier.py` scores transcript/title keywords and routes each

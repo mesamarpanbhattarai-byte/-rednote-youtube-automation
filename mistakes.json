@@ -23,9 +23,9 @@
   "title_over_60": {
    "id": "title_over_60",
    "title": "Title over 60 chars - truncated on mobile, keyword buried",
-   "count": 4,
-   "resolved": true,
-   "resolve_note": "seo.apply_seo_fixes now hard-caps titles at 60 chars (word boundary)",
+   "count": 5,
+   "resolved": false,
+   "resolve_note": "",
    "occurrences": [
     {
      "ts": "2026-12-27T02:46:55.479278+00:00",
@@ -46,6 +46,11 @@
      "ts": "2026-12-27T07:37:11.139067+00:00",
      "evidence": "title=66: Vampire Town: The Only Human & the Deadly Note – Teen Horror",
      "video_id": "f29decc9919993d9"
+    },
+    {
+     "ts": "2026-12-29T12:28:38.178605+00:00",
+     "evidence": "title=65: Which Country Would an Alien Choose? Geography Animation for",
+     "video_id": "2YbpHkWJGkV"
     }
    ]
   },
@@ -234,6 +239,25 @@
     {
      "ts": "2026-12-27T14:27:15.946617+00:00",
      "evidence": "user: feels like vegetable without ingredients (Ai2 test)",
+     "video_id": ""
+    }
+   ]
+  },
+  "original_bgm_kept": {
+   "id": "original_bgm_kept",
+   "title": "Original RedNote clip ka BGM narration+Numbers ke neeche low volume pe reh gaya - do background music sunai dete hain (user, Dec 29). Fix: source clip ka background music mute karo, sirf narration + TEMOREX Numbers.",
+   "count": 2,
+   "resolved": false,
+   "resolve_note": "",
+   "occurrences": [
+    {
+     "ts": "2026-12-29T14:43:46.672019+00:00",
+     "evidence": "--evidence",
+     "video_id": ""
+    },
+    {
+     "ts": "2026-12-30T03:00:19.772109+00:00",
+     "evidence": "FIXED Dec 30: strict source mute system - mix_original never decodes source, all styles orig_gain=0.0, render gate blocks gain>0",
      "video_id": ""
     }
    ]

@@ -106,6 +106,10 @@ def render(video, narration, out, preset_text: str = None, ass_path=None, zoom_w
         from .editing_styles import STYLES, zoom_windows_for
 
         spec = STYLES[style]
+        if float(spec.get("orig_gain", 0.0)) != 0.0:
+            raise ValueError(
+                f"strict source-mute rule: style {style!r} has orig_gain="
+                f"{spec.get('orig_gain')!r}; RedNote source audio must stay muted")
         preset_text = spec["preset"]
         exposure_target = spec.get("exposure_target", 0.44)
         if zoom_windows is None and script:

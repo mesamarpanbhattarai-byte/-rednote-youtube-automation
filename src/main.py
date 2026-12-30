@@ -244,9 +244,10 @@ def process_one(item, settings: Settings, state: State, workdir, deps: Deps | No
             if _music is not None:
                 narration = mix_bed(narration, workdir / "narration-numbers.wav", _music)
                 print(f"[{item.note_id}] music bed: Numbers ({_music})")
-            # Keep original video sound low under the voice (never strip it).
+            # STRICT SOURCE MUTE (Dec 30): RedNote source audio is never mixed
+            # in - final audio is narration + Numbers bed only.
             narration = mix_original(narration, video, workdir / "narration-final.wav")
-            print(f"[{item.note_id}] original sound kept under narration")
+            print(f"[{item.note_id}] source muted (strict): narration + Numbers only")
         except Exception as exc:  # noqa: BLE001 - bed is house rule but never blocks render
             print(f"[{item.note_id}] Numbers bed skipped: {exc}")
         stage = "grade"
